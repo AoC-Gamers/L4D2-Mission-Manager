@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import argparse
-import json
 import shutil
 import subprocess
 import sys
@@ -9,56 +8,8 @@ import time
 from pathlib import Path
 
 
-def get_build_plugin_map(manifest: dict) -> dict:
-    return manifest.get("build", {}).get("plugins", {})
-
-
-def get_artifact_manifest(manifest: dict) -> dict:
-    return (
-        manifest.get("artifact", {})
-        .get("addons", {})
-        .get("sourcemod", {})
-    )
-
-
-def classify_plugin(plugin_stem: str, plugin_map: dict) -> str | None:
-    for bucket, plugin_names in plugin_map.items():
-        if plugin_stem in plugin_names:
-            return bucket
-    return None
-
-
-def copy_selected_files(names: list[str], source_dir: Path, target_dir: Path, extension: str = "") -> None:
-    if not names:
-        return
-    target_dir.mkdir(parents=True, exist_ok=True)
-    for name in names:
-        filename = f"{name}{extension}" if extension else name
-        source = source_dir / filename
-        if not source.exists():
-            raise FileNotFoundError(f"Required file not found: {source}")
-        shutil.copy2(source, target_dir / filename)
-
-
-def copy_selected_directories(names: list[str], source_dir: Path, target_dir: Path) -> None:
-    if not names:
-        return
-    target_dir.mkdir(parents=True, exist_ok=True)
-    for name in names:
-        source = source_dir / name
-        if not source.exists():
-            raise FileNotFoundError(f"Required directory not found: {source}")
-        shutil.copytree(source, target_dir / name, dirs_exist_ok=True)
-
-
-def copy_manifest_section(section_manifest: dict, source_dir: Path, target_dir: Path, extension: str = "") -> None:
-    if section_manifest.get("all", False):
-        if not source_dir.exists():
-            raise FileNotFoundError(f"Required directory not found: {source_dir}")
-        shutil.copytree(source_dir, target_dir, dirs_exist_ok=True)
-        return
-    copy_selected_files(section_manifest.get("files", []), source_dir, target_dir, extension)
-    copy_selected_directories(section_manifest.get("dirs", []), source_dir, target_dir)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "package"))
+from artifact_contract import copy_product_files, load_map, plugin_paths
 
 
 def run_spcomp(spcomp: Path, source_file: Path, include_dirs: list[Path], output_file: Path, compile_log: Path) -> None:
@@ -123,10 +74,13 @@ def main() -> int:
     workspace = Path(args.workspace).resolve() if args.workspace else detect_default_workspace(root)
 
     source_mod_include_dir = spcomp.parent / 'include'
-    manifest = json.loads((root / 'plugin-package-map.json').read_text(encoding='utf-8'))
-    plugin_map = get_build_plugin_map(manifest)
-    artifact_manifest = get_artifact_manifest(manifest)
+    manifest = load_map(root)
+    plugins = plugin_paths(manifest)
     source_root = root / 'addons' / 'sourcemod'
+    if output_root == root or output_root in root.parents:
+        raise ValueError(f"Build output would overwrite the repository: {output_root}")
+    if output_root == source_root or output_root in source_root.parents or source_root in output_root.parents:
+        raise ValueError(f"Build output overlaps the SourceMod tree: {output_root}")
     scripting_dir = source_root / 'scripting'
     include_dir = scripting_dir / 'include'
 
@@ -148,39 +102,17 @@ def main() -> int:
         spcomp = workspace_spcomp
         source_mod_include_dir = workspace_spcomp_dir / 'include'
 
-    artifact_root = output_root / 'addons' / 'sourcemod'
-    plugins_root = artifact_root / 'plugins'
     remove_tree_if_exists(output_root)
-    plugins_root.mkdir(parents=True, exist_ok=True)
     compile_log.parent.mkdir(parents=True, exist_ok=True)
-    compile_log.write_text('', encoding='utf-8')
+    compile_log.write_text("", encoding="utf-8")
 
     include_dirs = [include_dir, scripting_dir, source_mod_include_dir]
-    for source_file in sorted(scripting_dir.glob('*.sp')):
-        bucket = classify_plugin(source_file.stem, plugin_map)
-        if bucket is None:
-            print(f'Skipping {source_file.name}: no plugin bucket mapping', flush=True)
-            continue
-        bucket_root = plugins_root if bucket == 'root' else plugins_root / bucket
-        bucket_root.mkdir(parents=True, exist_ok=True)
-        output_file = bucket_root / f'{source_file.stem}.smx'
-        relative_output = output_file.relative_to(artifact_root)
-        print(f'Output bucket: addons/sourcemod/{relative_output.parent.as_posix()}', flush=True)
-        run_spcomp(spcomp, source_file, include_dirs, output_file, compile_log)
+    for binary, source in plugins.items():
+        output_file = output_root / binary
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        run_spcomp(spcomp, scripting_dir / source.name, include_dirs, output_file, compile_log)
 
-    runtime_root = root / 'addons' / 'sourcemod'
-    artifact_scripting_root = artifact_root / 'scripting'
-    scripting_manifest = artifact_manifest.get('scripting', {})
-    scripting_include_manifest = scripting_manifest.get('include', {})
-    translations_manifest = artifact_manifest.get('translations', {})
-    data_manifest = artifact_manifest.get('data', {})
-    gamedata_manifest = artifact_manifest.get('gamedata', {})
-
-    copy_manifest_section(scripting_manifest, runtime_root / 'scripting', artifact_scripting_root)
-    copy_manifest_section(scripting_include_manifest, runtime_root / 'scripting' / 'include', artifact_scripting_root / 'include')
-    copy_manifest_section(translations_manifest, runtime_root / 'translations', artifact_root / 'translations')
-    copy_manifest_section(data_manifest, runtime_root / 'data', artifact_root / 'data')
-    copy_manifest_section(gamedata_manifest, runtime_root / 'gamedata', artifact_root / 'gamedata')
+    copy_product_files(root, output_root, manifest)
 
     if workspace is not None and workspace.exists():
         remove_tree_if_exists(workspace)
