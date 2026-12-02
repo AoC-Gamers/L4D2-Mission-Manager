@@ -48,6 +48,34 @@ Verificar tres cosas por escenario:
 
 ## Versus
 
+### Cuarto capítulo competitivo
+
+| Escenario en `c5m4_quarter` | Resultado esperado |
+|---|---|
+| Versus con match Confogl activo y regla habilitada, fin de la primera mitad | Se juega la segunda mitad en el mismo mapa. |
+| Mismo contexto, fin de la segunda mitad | Se carga el destino anunciado de otra campaña. Sin destino explícito se usa el primer mapa válido de la siguiente campaña del catálogo Versus. |
+| Destino votado de la campaña actual | Se rechaza. Un destino de otra campaña tiene prioridad sobre la rotación automática. |
+| Versus Vanilla, Confogl instalado con match inactivo, o regla desactivada | Se continúa a `c5m5_bridge`. |
+| Coop en el mismo mapa | Se conserva la progresión de Coop. |
+| Catálogo sin otra campaña válida ni voto válido | No se programa rotación competitiva. |
+
+### Rotación custom compartida
+
+El bloque `maps` de `l4d2_mission_manager_custom_maps.txt` define el destino y el evento de cierre por modo en el mapa final natural. Un modo omitido queda fuera de la rotación. Confogl adelanta la regla Versus al cuarto capítulo en campañas de cinco capítulos o más. Para FOS, con Haunted Forest instalada, el destino automático
+es `hf01_theforest`.
+
+| Escenario | Resultado esperado |
+|---|---|
+| FOS en Coop Vanilla | Jugar cinco capítulos y rotar al recibir `finale_win`. |
+| FOS en Versus Vanilla o con extensión aprobada | Completar la segunda mitad del quinto capítulo y rotar. |
+| FOS en Versus con Confogl activo | El cierre de la segunda mitad del cuarto capítulo emite `L4D2MC_OnCompetitiveMatchFinished` una vez. Verificar el ID de destino en el catálogo y el mapa anunciado (`hf01_theforest` con el destino automático instalado). BanSystem registra `versus_match_finished` antes del cambio. |
+| Voto válido por otra campaña antes del cierre anticipado | El forward entrega la misión votada y su primer mapa. El siguiente mapa cargado coincide con el anunciado. |
+| Carried Off en el cuarto capítulo con Confogl | Cierre natural, sin voto de extensión ni señal de cierre anticipado. |
+| FOS en Survival sin regla | No programar cambio de campaña. |
+| Widebox en Coop o Versus | Aplicar el cierre natural en el segundo capítulo. |
+| Voto pendiente por un capítulo intermedio al llegar al cierre | Usar el destino automático. |
+| Recalcular configuración durante la espera tras el cierre natural | Conservar el temporizador si siguen vigentes el modo y el destino. |
+
 ### Versus cierre por segunda mitad
 
 - mapa: cualquier entrada `versus`

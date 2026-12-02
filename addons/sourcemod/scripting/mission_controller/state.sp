@@ -51,17 +51,22 @@ void MC_NotifyNextMapChanged()
 	Call_Finish();
 }
 
-void MC_ApplyVoteNextMapOverride(const char[] mapName)
+bool MC_GetCurrentCampaignKey(char[] key, int length)
 {
-	if (mapName[0] == '\0')
-		return;
+	int mission = -1;
+	if (L4D2MM_FindMapIndexByName(g_iMode, mission, g_sCurrentMap) >= 0 && mission >= 0)
+		return L4D2MM_GetMissionName(g_iMode, mission, key, length) == 0;
+	return Campaign_ExtractCampaignCode(g_sCurrentMap, key, length);
+}
 
-	if (!IsMapValid(mapName))
-		return;
+bool MC_ApplyVoteNextMapOverride(const char[] mapName)
+{
+	if (!IsMapValid(mapName) || (g_bCampaignRotation && !MC_IsOtherCampaignStart(mapName)))
+		return false;
 
 	strcopy(g_sVoteNextMap, sizeof(g_sVoteNextMap), mapName);
 	g_sVoteOverrideCampaign[0] = '\0';
-	Campaign_ExtractCampaignCode(g_sCurrentMap, g_sVoteOverrideCampaign, sizeof(g_sVoteOverrideCampaign));
+	MC_GetCurrentCampaignKey(g_sVoteOverrideCampaign, sizeof(g_sVoteOverrideCampaign));
 	strcopy(g_sNextMap, sizeof(g_sNextMap), mapName);
 	strcopy(g_sAnnounceMap, sizeof(g_sAnnounceMap), mapName);
 	g_bHasVoteOverride = true;
@@ -72,6 +77,7 @@ void MC_ApplyVoteNextMapOverride(const char[] mapName)
 	strcopy(g_MC_LifecycleState.announceMap, sizeof(g_MC_LifecycleState.announceMap), g_sAnnounceMap);
 	MC_Debug(MC_Debug_State, "apply_vote_override current=%s mode=%d next=%s", g_sCurrentMap, g_iMode, g_sNextMap);
 	MC_NotifyNextMapChanged();
+	return true;
 }
 
 void MC_ClearVoteNextMapOverride()
@@ -109,8 +115,8 @@ void MC_UpdateCompetitiveFinaleOverrideState()
 	if (!g_bCompetitiveFinaleDisabled || g_sCompetitiveFinaleOverrideCampaign[0] == '\0')
 		return;
 
-	char currentCampaign[8];
-	if (!Campaign_ExtractCampaignCode(g_sCurrentMap, currentCampaign, sizeof(currentCampaign)))
+	char currentCampaign[LEN_MISSION_NAME];
+	if (!MC_GetCurrentCampaignKey(currentCampaign, sizeof(currentCampaign)))
 		return;
 
 	if (!StrEqual(currentCampaign, g_sCompetitiveFinaleOverrideCampaign))
@@ -127,8 +133,8 @@ void MC_UpdateVoteOverrideState()
 	if (!g_bHasVoteOverride || g_sVoteNextMap[0] == '\0' || g_sVoteOverrideCampaign[0] == '\0')
 		return;
 
-	char currentCampaign[8];
-	if (!Campaign_ExtractCampaignCode(g_sCurrentMap, currentCampaign, sizeof(currentCampaign)))
+	char currentCampaign[LEN_MISSION_NAME];
+	if (!MC_GetCurrentCampaignKey(currentCampaign, sizeof(currentCampaign)))
 		return;
 
 	if (!StrEqual(currentCampaign, g_sVoteOverrideCampaign))
@@ -136,14 +142,6 @@ void MC_UpdateVoteOverrideState()
 		MC_Debug(MC_Debug_State, "vote_override_consumed current=%s previous_campaign=%s", g_sCurrentMap, g_sVoteOverrideCampaign);
 		MC_ClearVoteNextMapOverride();
 	}
-}
-
-bool MC_HasConfiguredCompetitiveFinale()
-{
-	return g_cvCompetitiveFinale != null
-		&& !g_bCompetitiveFinaleDisabled
-		&& g_iMode == GAMEMODE_VERSUS
-		&& g_cvCompetitiveFinale.BoolValue;
 }
 
 bool MC_ResolveCurrentMissionMapPosition(int &missionIndex, int &mapIndex)
@@ -172,22 +170,14 @@ void MC_RefreshEffectiveFinalState()
 	g_iCurrentMissionIndex = -1;
 	g_iCurrentMapIndex = -1;
 
-	if (g_iMode != GAMEMODE_VERSUS)
+	if (g_iMode != GAMEMODE_VERSUS && g_iMode != GAMEMODE_COOP)
 		return;
 
 	if (!MC_ResolveCurrentMissionMapPosition(g_iCurrentMissionIndex, g_iCurrentMapIndex))
 		return;
 
-	if (!MC_HasConfiguredCompetitiveFinale())
-		return;
-
-	int configuredCompetitiveFinaleMap = MC_COMPETITIVE_FINALE_MAP_NUMBER;
-	int mapCount = L4D2MM_GetNumberOfMaps(g_iMode, g_iCurrentMissionIndex);
-
-	if (configuredCompetitiveFinaleMap > 0 && configuredCompetitiveFinaleMap <= mapCount && (g_iCurrentMapIndex + 1) == configuredCompetitiveFinaleMap)
-	{
+	if (MC_IsCurrentMapCompetitiveFinale())
 		g_bEffectiveFinalMap = true;
-	}
 
 	MC_Lifecycle_SyncState();
 	MC_SyncCompetitiveFinaleState();

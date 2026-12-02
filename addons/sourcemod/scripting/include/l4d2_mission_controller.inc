@@ -124,6 +124,14 @@ forward void L4D2MC_OnNextMapChanged(const char[] mapName, bool voteOverride);
  */
 forward void L4D2MC_OnCompetitiveFinaleChanged(bool enabled, bool active, bool disabled, bool currentMapCompetitiveFinale);
 
+/**
+ * Fired before the controller requests a campaign change at an early competitive finale.
+ *
+ * @param targetMission   Mission identifier from the Versus catalog (MissionInfo.Name).
+ * @param targetMap       Opening map selected for the transition, including a valid vote override.
+ */
+forward void L4D2MC_OnCompetitiveMatchFinished(const char[] targetMission, const char[] targetMap);
+
 public SharedPlugin __pl_l4d2_mission_controller =
 {
 	name = LIBRARY_L4D2MISSIONCONTROLLER,

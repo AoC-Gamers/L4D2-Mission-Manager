@@ -254,6 +254,12 @@ void MC_HandleMapSelection(int client, int mapIndex)
 	char mapName[LEN_MAP_FILENAME];
 	L4D2MM_GetMapName(gamemode, missionIndex, mapIndex, mapName, sizeof(mapName));
 
+	if (g_bCampaignRotation && !MC_IsOtherCampaignStart(mapName))
+	{
+		CPrintToChat(client, "%t %t", "Tag", "MapSelectionInvalid");
+		return;
+	}
+
 	switch (g_iSelectedMenuMode[client])
 	{
 		case MENU_MODE_INSTANT:
@@ -438,8 +444,12 @@ void MC_BuiltinVoteResultHandler(Handle vote, int num_votes, int num_clients, co
 				}
 				case VOTE_TYPE_NEXT_TARGET:
 				{
+					if (!MC_ApplyVoteNextMapOverride(g_sVoteMap))
+					{
+						DisplayBuiltinVoteFail(vote, BuiltinVoteFail_Loses);
+						return;
+					}
 					DisplayBuiltinVotePass(vote, g_sVoteMap);
-					MC_ApplyVoteNextMapOverride(g_sVoteMap);
 					MC_AnnounceNextTargetUpdateToAll();
 				}
 			}

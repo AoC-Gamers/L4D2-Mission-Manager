@@ -45,6 +45,7 @@ ConVar		  g_cvEnableModes			= null;
 ConVar		  g_cvDebug					= null;
 ConVar		  g_cvAnnounce				= null;
 
+bool g_bCampaignRotation;
 char		  g_sSettingsPath[PLATFORM_MAX_PATH];
 char		  g_sDebugLogPath[PLATFORM_MAX_PATH];
 char		  g_sCurrentMap[LEN_MISSION_NAME];
@@ -52,8 +53,8 @@ char		  g_sConfiguredNextMap[LEN_MISSION_NAME];
 char		  g_sNextMap[LEN_MISSION_NAME];
 char		  g_sAnnounceMap[LEN_MISSION_NAME];
 char		  g_sVoteNextMap[LEN_MISSION_NAME];
-char		  g_sCompetitiveFinaleOverrideCampaign[8];
-char		  g_sVoteOverrideCampaign[8];
+char		  g_sCompetitiveFinaleOverrideCampaign[LEN_MISSION_NAME];
+char		  g_sVoteOverrideCampaign[LEN_MISSION_NAME];
 
 bool		  g_bHasRoundEnd				 = false;
 bool		  g_bChangeMapScheduled			 = false;
@@ -74,6 +75,7 @@ TopMenu		  g_hTopMenu					 = null;
 Localizer	  g_hLocalizer					 = null;
 Handle		  g_hChangeMapTimer				 = null;
 Handle		  g_hVote						 = null;
+GlobalForward g_fwdOnCompetitiveMatchFinished;
 GlobalForward g_fwdOnNextMapChanged			 = null;
 int			  g_iMode						 = GAMEMODE_UNKNOWN;
 int			  g_iAnnouncementType			 = ANNOUNCEMENT_NONE;
@@ -170,6 +172,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	CreateNative("L4D2MC_IsCurrentMapCompetitiveFinale", Native_IsCurrentMapCompetitiveFinale);
 	CreateNative("L4D2MC_SetCompetitiveFinaleDisabled", Native_SetCompetitiveFinaleDisabled);
 
+	g_fwdOnCompetitiveMatchFinished = new GlobalForward("L4D2MC_OnCompetitiveMatchFinished", ET_Ignore, Param_String, Param_String);
 	g_fwdOnNextMapChanged = new GlobalForward("L4D2MC_OnNextMapChanged", ET_Ignore, Param_String, Param_Cell);
 	g_fwdOnCompetitiveFinaleChanged = new GlobalForward("L4D2MC_OnCompetitiveFinaleChanged", ET_Ignore, Param_Cell, Param_Cell, Param_Cell, Param_Cell);
 	RegPluginLibrary(LIBRARY_L4D2MISSIONCONTROLLER);
@@ -278,6 +281,8 @@ public void OnPluginStart()
 	g_cvCompetitiveFinale	  = CreateConVar("sm_mc_competitive_finale", "1", "Enable the Versus competitive finale rule. When active during a Confogl match, Mission Controller treats map 4 as the effective finale even if the mission files define a later real finale.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	g_cvEnableModes			  = CreateConVar("sm_mc_enable_modes", "15", "Enable modes bitmask: 1=coop, 2=versus, 4=survival, 8=scavenge, 15=all.", FCVAR_NOTIFY, true, 0.0, true, 15.0);
 	g_cvAnnounce			  = CreateConVar("sm_mc_announce", "1", "Enable mission controller announcements.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+	g_cvEnableModes.AddChangeHook(MC_OnRotationRulesChanged);
+	g_cvCompetitiveFinale.AddChangeHook(MC_OnRotationRulesChanged);
 	AutoExecConfig(true, LIBRARY_L4D2MISSIONCONTROLLER);
 
 	RegAdminCmd("sm_mc_menu", MC_CommandMissionMenu, ADMFLAG_CHANGEMAP, "Open mission controller menu.");
@@ -316,6 +321,7 @@ public void OnPluginEnd()
 		g_hLocalizer = null;
 	}
 
+	delete g_fwdOnCompetitiveMatchFinished;
 	if (g_fwdOnNextMapChanged != null)
 	{
 		delete g_fwdOnNextMapChanged;
@@ -362,11 +368,18 @@ public void LGO_OnMatchModeUnloaded()
 
 public void OnMapStart()
 {
+	g_bPublishedMatchEnd = false;
 	MC_ClearChangeMapTimer();
 	g_iRoundEndCounter = 0;
 	g_ServerRuntime.mapReady = false;
 	MC_Debug(MC_Debug_Core, "Lifecycle: OnMapStart map=%s mode=%d", g_sCurrentMap, g_iMode);
 	RequestFrame(MC_OnMapReadyFrame);
+}
+
+void MC_OnRotationRulesChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	if (g_ServerRuntime.mapReady)
+		MC_InitializeAutoChangeState();
 }
 
 public void OnConfigsExecuted()
@@ -449,11 +462,7 @@ public int Native_SetVoteOverrideNextMap(Handle plugin, int numParams)
 	char mapName[LEN_MAP_FILENAME];
 	GetNativeString(1, mapName, sizeof(mapName));
 
-	if (!IsMapValid(mapName))
-		return false;
-
-	MC_ApplyVoteNextMapOverride(mapName);
-	return true;
+	return MC_ApplyVoteNextMapOverride(mapName);
 }
 
 public int Native_ClearVoteOverride(Handle plugin, int numParams)

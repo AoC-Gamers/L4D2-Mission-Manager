@@ -3,6 +3,8 @@
 #endif
 #define _l4d2_mission_controller_actions_included
 
+int g_iScheduledMode;
+
 void MC_ClearChangeMapTimer()
 {
 	if (g_hChangeMapTimer != null)
@@ -20,6 +22,7 @@ void MC_QueueChangeMap(float delay)
 		return;
 
 	g_bChangeMapScheduled = true;
+	g_iScheduledMode = g_iMode;
 	g_hChangeMapTimer = CreateTimer(delay, MC_TimerChangeMap, _, TIMER_FLAG_NO_MAPCHANGE);
 	MC_Debug(MC_Debug_Action, "queue_change_map delay=%.1f next=%s", delay, g_sNextMap);
 }

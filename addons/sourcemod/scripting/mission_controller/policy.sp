@@ -16,19 +16,19 @@ bool MC_Policy_UsesNaturalEnd(const char[] naturalEnd)
 	return matches;
 }
 
-void MC_Policy_ChangeToConfiguredTarget()
+void MC_Policy_ChangeToTarget(const char[] targetMap)
 {
-	if (g_sNextMap[0] == '\0')
+	if (targetMap[0] == '\0')
 	{
 		MC_Debug(MC_Debug_Policy, "policy_change_target_skipped reason=no_next_map");
 		return;
 	}
 
-	MC_Debug(MC_Debug_Policy, "policy_change_target next=%s ext=%d", g_sNextMap, g_ServerRuntime.hasChangeLevel);
+	MC_Debug(MC_Debug_Policy, "policy_change_target next=%s ext=%d", targetMap, g_ServerRuntime.hasChangeLevel);
 	if (g_ServerRuntime.hasChangeLevel)
-		L4D2_ChangeLevel(g_sNextMap);
+		L4D2_ChangeLevel(targetMap);
 	else
-		ServerCommand("changelevel %s", g_sNextMap);
+		ServerCommand("changelevel %s", targetMap);
 }
 
 void MC_Policy_OnRoundStart()
@@ -102,7 +102,7 @@ void MC_Policy_OnNaturalMapAdvance()
 	}
 
 	MC_Debug(MC_Debug_Policy, "policy_map_advance_apply next=%s", g_sNextMap);
-	MC_Policy_ChangeToConfiguredTarget();
+	MC_Policy_ChangeToTarget(g_sNextMap);
 }
 
 void MC_Policy_OnFinalWin()

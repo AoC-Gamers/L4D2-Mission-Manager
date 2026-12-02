@@ -22,7 +22,7 @@ bool MC_ResolveModeConfigKey(char[] modeKey, int modeKeyLength)
 	return modeKey[0] != '\0';
 }
 
-bool MC_ResolveConfiguredNextTarget(KeyValues settings)
+bool MC_ResolveConfiguredNextTarget(KeyValues settings, const char[] ruleMap)
 {
 	if (settings == null)
 		return false;
@@ -37,7 +37,7 @@ bool MC_ResolveConfiguredNextTarget(KeyValues settings)
 		return false;
 	}
 
-	if (!settings.JumpToKey(g_sCurrentMap))
+	if (!settings.JumpToKey(ruleMap))
 	{
 		MC_Debug(MC_Debug_Resolution, "resolve_missing_current_section current=%s mode=%d", g_sCurrentMap, g_iMode);
 		settings.Rewind();
@@ -103,4 +103,40 @@ bool MC_ResolveConfiguredNextTarget(KeyValues settings)
 		strcopy(g_sNextMap, sizeof(g_sNextMap), g_sConfiguredNextMap);
 
 	return true;
+}
+
+bool MC_IsOtherCampaignStart(const char[] mapName)
+{
+	int mission = -1;
+	return L4D2MM_FindMapIndexByName(g_iMode, mission, mapName) == 0
+		&& mission != g_iCurrentMissionIndex;
+}
+
+bool MC_ResolveCampaignRotation()
+{
+	if (g_bHasVoteOverride && !MC_IsOtherCampaignStart(g_sVoteNextMap))
+		MC_ClearVoteNextMapOverride();
+
+	if (!IsMapValid(g_sConfiguredNextMap) || !MC_IsOtherCampaignStart(g_sConfiguredNextMap))
+	{
+		g_sConfiguredNextMap[0] = '\0';
+		int count = L4D2MM_GetNumberOfMissions(g_iMode);
+		char firstMap[LEN_MAP_FILENAME];
+		for (int offset = 1; offset < count; offset++)
+		{
+			int mission = (g_iCurrentMissionIndex + offset) % count;
+			if (L4D2MM_GetNumberOfMaps(g_iMode, mission) > 0
+				&& L4D2MM_GetMapName(g_iMode, mission, 0, firstMap, sizeof(firstMap)) == 0
+				&& IsMapValid(firstMap) && MC_IsOtherCampaignStart(firstMap))
+			{
+				strcopy(g_sConfiguredNextMap, sizeof(g_sConfiguredNextMap), firstMap);
+				break;
+			}
+		}
+	}
+
+	strcopy(g_sNextMap, sizeof(g_sNextMap), g_bHasVoteOverride ? g_sVoteNextMap : g_sConfiguredNextMap);
+	strcopy(g_sAnnounceMap, sizeof(g_sAnnounceMap), g_sNextMap);
+	g_iAnnouncementType = g_sNextMap[0] ? ANNOUNCEMENT_NEXT_MAP : ANNOUNCEMENT_NONE;
+	return g_sNextMap[0] != '\0';
 }

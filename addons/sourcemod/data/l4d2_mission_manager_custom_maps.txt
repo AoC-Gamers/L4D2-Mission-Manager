@@ -42,4 +42,818 @@
 		// 	}
 		// }
 	}
+
+	"maps"
+	{
+		"cwm4_building"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "ccr1_alleys"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "ccr1_alleys"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"ccr5_storage_f"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d2_city17_01"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d2_city17_01"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d2_city17_05"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "cf_m1_town"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "cf_m1_town"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d2_ff05_station"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "fos1m1_hill"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "fos1m1_hill"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"cf_m5_highway"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d2_daybreak01_hotel"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d2_daybreak01_hotel"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"dkr_m5_stadium"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "dprm1_milltown_a"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "dprm1_milltown_a"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d2_daybreak05_rescue"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d_dbd2dc_anna_is_gone"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d_dbd2dc_anna_is_gone"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"dc2025_5"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "cdta_01detour"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "cdta_01detour"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d_dbd2dc_new_dawn"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "dc2025_1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "dc2025_1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"cdta_05finalroad"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "dkr_m1_motel"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "dkr_m1_motel"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"dprm5_milltown_escape"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d2_ff01_woods"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d2_ff01_woods"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"fos1m5_92farm"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "hf01_theforest"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "hf01_theforest"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"hf04_escape"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d_ihm01_forest"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d_ihm01_forest"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d_ihm05_lakeside"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d2_diescraper1_apartment_361"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d2_diescraper1_apartment_361"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d2_diescraper4_top_361"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d_tbm_1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d_tbm_1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d_tbm_5"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "nmrm1_apartment"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "nmrm1_apartment"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"noecho_m5"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "x1m1_cliffs"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "x1m1_cliffs"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"nmrm5_rooftop"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "noecho_m1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "noecho_m1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"x1m5_salvation"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "outline_m1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "outline_m1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"outline_m4"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "pr1_waterfront_f"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "pr1_waterfront_f"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"pr5_bridge_f"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "l4d2_stadium1_apartment"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "l4d2_stadium1_apartment"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"l4d2_stadium5_stadium"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "tripday_new_m1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "tripday_new_m1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"tripday_new_m5"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "uz_crash"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "uz_crash"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"uz_escape"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "uf1_boulevard"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "uf1_boulevard"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"uf4_airfield"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "srocchurch"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "srocchurch"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"mnac"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "widebox1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "widebox1"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+		"widebox2"
+		{
+			"modes"
+			{
+				"coop"
+				{
+					"target"
+					{
+						"map" "cwm1_intro"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "finale_win"
+					}
+				}
+				"versus"
+				{
+					"target"
+					{
+						"map" "cwm1_intro"
+						"scope" "campaign"
+					}
+					"lifecycle"
+					{
+						"natural_end" "round_end_second_half"
+					}
+				}
+			}
+		}
+	}
 }

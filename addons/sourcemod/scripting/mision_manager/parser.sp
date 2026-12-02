@@ -200,8 +200,7 @@ public SMCResult MissionParser_EndSection(SMCParser smc)
 			}
 
 			ArrayList entryList = MM_GetEntryList(g_MissionParser_CurGameMode);
-			int lastOffset = entryList.Get(entryList.Length - 1);
-			entryList.Push(lastOffset + mapCount);
+			entryList.Push(mapList.Length);
 
 			ArrayList missionName = MM_GetMissionNameList(g_MissionParser_CurGameMode);
 			missionName.PushString(g_MissionParser_MissionName);

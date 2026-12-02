@@ -47,12 +47,32 @@ void MC_InitializeAutoChangeState()
 		SetFailState("Unable to load mission controller settings.");
 
 	MC_ValidateSettingsOrFail(settings);
-	MC_ResolveAutoChangeState(settings);
+	char previousTarget[LEN_MAP_FILENAME];
+	strcopy(previousTarget, sizeof(previousTarget), g_sNextMap);
+	char customPath[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, customPath, sizeof(customPath), "data/l4d2_mission_manager_custom_maps.txt");
+	KeyValues custom = null;
+	if (FileExists(customPath))
+	{
+		custom = new KeyValues("MissionManagerCustomMaps");
+		if (!custom.ImportFromFile(customPath))
+			SetFailState("Unable to load custom mission settings.");
+		if (custom.JumpToKey("maps"))
+		{
+			custom.Rewind();
+			MC_ValidateSettingsOrFail(custom);
+		}
+	}
+	MC_ResolveAutoChangeState(settings, custom);
+	delete custom;
+	if (g_bChangeMapScheduled && (g_iScheduledMode != g_iMode || !StrEqual(previousTarget, g_sNextMap, false)))
+		MC_ClearChangeMapTimer();
 	delete settings;
 }
 
-void MC_ResolveAutoChangeState(KeyValues settings)
+void MC_ResolveAutoChangeState(KeyValues settings, KeyValues custom)
 {
+	g_bCampaignRotation = false;
 	MC_ClearAutoChangeState();
 	GetCurrentMap(g_sCurrentMap, sizeof(g_sCurrentMap));
 	strcopy(g_MC_LifecycleState.currentMap, sizeof(g_MC_LifecycleState.currentMap), g_sCurrentMap);
@@ -67,7 +87,26 @@ void MC_ResolveAutoChangeState(KeyValues settings)
 		return;
 	}
 
-	if (!MC_ResolveConfiguredNextTarget(settings))
+	char ruleMap[LEN_MAP_FILENAME];
+	strcopy(ruleMap, sizeof(ruleMap), g_sCurrentMap);
+	if (MC_IsCurrentMapSyntheticCompetitiveFinale())
+	{
+		int lastChapter = L4D2MM_GetNumberOfMaps(g_iMode, g_iCurrentMissionIndex) - 1;
+		if (L4D2MM_GetMapName(g_iMode, g_iCurrentMissionIndex, lastChapter, ruleMap, sizeof(ruleMap)) < 0)
+			return;
+	}
+
+	bool hasTarget = MC_ResolveConfiguredNextTarget(settings, ruleMap);
+	if (!hasTarget && custom != null)
+		hasTarget = MC_ResolveConfiguredNextTarget(custom, ruleMap);
+
+	g_bCampaignRotation = hasTarget && g_bEffectiveFinalMap && g_iCurrentMissionIndex >= 0
+		&& (g_iMode == GAMEMODE_COOP || g_iMode == GAMEMODE_VERSUS)
+		&& StrEqual(g_MC_LifecycleState.configuredTargetScope, "campaign", false);
+	if (g_bCampaignRotation)
+		hasTarget = MC_ResolveCampaignRotation();
+
+	if (!hasTarget)
 	{
 		MC_Debug(MC_Debug_Core, "resolve_state_missing_target current=%s mode=%d", g_sCurrentMap, g_iMode);
 		return;

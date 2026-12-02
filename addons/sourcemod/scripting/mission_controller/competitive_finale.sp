@@ -65,7 +65,7 @@ bool MC_HasCompetitiveFinaleBoundaryInCurrentMission()
 	}
 
 	int mapCount = L4D2MM_GetNumberOfMaps(g_iMode, g_iCurrentMissionIndex);
-	return mapCount >= MC_COMPETITIVE_FINALE_MAP_NUMBER;
+	return mapCount > MC_COMPETITIVE_FINALE_MAP_NUMBER;
 }
 
 bool MC_ShouldApplyCompetitiveFinale()

@@ -305,7 +305,7 @@ public int Native_GetMissionName(Handle plugin, int numParams)
 	int length = GetNativeCell(4);
 
 	ArrayList missionNameList = MM_GetMissionNameList(gamemode);
-	if (missionNameList == null)
+	if (missionNameList == null || missionIndex < 0 || missionIndex >= missionNameList.Length)
 		return -1;
 
 	char missionName[LEN_MISSION_NAME];
@@ -319,7 +319,7 @@ public int Native_GetMissionName(Handle plugin, int numParams)
 
 public int Native_GetMissionLocalizedName(Handle plugin, int numParams)
 {
-	if (numParams < 4)
+	if (numParams < 5)
 		return -1;
 
 	int gamemode = GetNativeCell(1);
@@ -330,7 +330,7 @@ public int Native_GetMissionLocalizedName(Handle plugin, int numParams)
 	int client = GetNativeCell(5);
 
 	ArrayList missionNameList = MM_GetMissionNameList(gamemode);
-	if (missionNameList == null)
+	if (missionNameList == null || missionIndex < 0 || missionIndex >= missionNameList.Length)
 		return -1;
 
 	char missionName[LEN_MISSION_NAME];
@@ -363,7 +363,7 @@ public int Native_GetNumberOfMaps(Handle plugin, int numParams)
 	if (entryList == null)
 		return -1;
 
-	if (missionIndex > entryList.Length - 1)
+	if (missionIndex < 0 || missionIndex >= entryList.Length - 1)
 		return -1;
 
 	int startMapIndex = entryList.Get(missionIndex);
@@ -401,7 +401,7 @@ public int Native_FindMapIndexByName(Handle plugin, int numParams)
 	}
 
 	int startMapIndex = 0;
-	for (int nextMissionIndex = 1; nextMissionIndex < mapList.Length + 1; nextMissionIndex++)
+	for (int nextMissionIndex = 1; nextMissionIndex < entryList.Length; nextMissionIndex++)
 	{
 		int nextStartMapIndex = entryList.Get(nextMissionIndex);
 
@@ -419,6 +419,16 @@ public int Native_FindMapIndexByName(Handle plugin, int numParams)
 	return -1;
 }
 
+int MM_ResolveMapOffset(ArrayList entries, int mission, int chapter)
+{
+	if (entries == null || mission < 0 || mission >= entries.Length - 1 || chapter < 0)
+		return -1;
+	int start = entries.Get(mission);
+	if (chapter >= entries.Get(mission + 1) - start)
+		return -1;
+	return start + chapter;
+}
+
 public int Native_GetMapName(Handle plugin, int numParams)
 {
 	if (numParams < 5)
@@ -431,18 +441,12 @@ public int Native_GetMapName(Handle plugin, int numParams)
 	int mapIndex = GetNativeCell(3);
 	int length = GetNativeCell(5);
 
-	ArrayList entryList = MM_GetEntryList(gamemode);
-	if (entryList == null)
+	int offset = MM_ResolveMapOffset(MM_GetEntryList(gamemode), missionIndex, mapIndex);
+	if (offset < 0)
 		return -1;
-
-	if (missionIndex > entryList.Length - 1)
-		return -1;
-
-	int mapIndexOffset = entryList.Get(missionIndex);
 	ArrayList mapList = MM_GetMapList(gamemode);
-
 	char mapName[LEN_MAP_FILENAME];
-	mapList.GetString(mapIndexOffset + mapIndex, mapName, sizeof(mapName));
+	mapList.GetString(offset, mapName, sizeof(mapName));
 
 	if (SetNativeString(4, mapName, length, false) != SP_ERROR_NONE)
 		return -1;
@@ -452,7 +456,7 @@ public int Native_GetMapName(Handle plugin, int numParams)
 
 public int Native_GetMapLocalizedName(Handle plugin, int numParams)
 {
-	if (numParams < 4)
+	if (numParams < 6)
 		return -1;
 
 	int gamemode = GetNativeCell(1);
@@ -463,14 +467,12 @@ public int Native_GetMapLocalizedName(Handle plugin, int numParams)
 	int length = GetNativeCell(5);
 	int client = GetNativeCell(6);
 
-	ArrayList entryList = MM_GetEntryList(gamemode);
-	if (entryList == null)
+	int offset = MM_ResolveMapOffset(MM_GetEntryList(gamemode), missionIndex, mapIndex);
+	if (offset < 0)
 		return -1;
-
 	ArrayList mapList = MM_GetMapList(gamemode);
 	char mapFileName[LEN_MAP_FILENAME];
-	int offset = entryList.Get(missionIndex);
-	mapList.GetString(offset + mapIndex, mapFileName, sizeof(mapFileName));
+	mapList.GetString(offset, mapFileName, sizeof(mapFileName));
 
 	char localizedName[LEN_LOCALIZED_NAME];
 	if (MM_TryGetLocalizedPhrase(mapFileName, client, localizedName, sizeof(localizedName)))
@@ -496,18 +498,7 @@ public int Native_GetMapUniqueID(Handle plugin, int numParams)
 	int missionIndex = GetNativeCell(2);
 	int mapIndex = GetNativeCell(3);
 
-	if (missionIndex < 0)
-		return -1;
-
-	ArrayList entryList = MM_GetEntryList(gamemode);
-	if (entryList == null)
-		return -1;
-
-	if (missionIndex > entryList.Length - 2)
-		return -1;
-
-	int offset = entryList.Get(missionIndex);
-	return offset + mapIndex;
+	return MM_ResolveMapOffset(MM_GetEntryList(gamemode), missionIndex, mapIndex);
 }
 
 public int Native_DecodeMapUniqueID(Handle plugin, int numParams)
@@ -527,7 +518,7 @@ public int Native_DecodeMapUniqueID(Handle plugin, int numParams)
 	ArrayList entryList = MM_GetEntryList(gamemode);
 
 	int startMapIndex = 0;
-	for (int nextMissionIndex = 1; nextMissionIndex < mapList.Length + 1; nextMissionIndex++)
+	for (int nextMissionIndex = 1; nextMissionIndex < entryList.Length; nextMissionIndex++)
 	{
 		int nextStartMapIndex = entryList.Get(nextMissionIndex);
 
@@ -566,13 +557,15 @@ public int Native_GetNumberOfInvalidMissions(Handle plugin, int numParams)
 
 public int Native_GetInvalidMissionName(Handle plugin, int numParams)
 {
-	if (numParams < 2)
+	if (numParams < 3)
 		return -1;
 
 	int missionIndex = GetNativeCell(1);
 	int length = GetNativeCell(3);
 
 	char missionName[LEN_MISSION_NAME];
+	if (missionIndex < 0 || missionIndex >= g_hStr_InvalidMissionNames.Length)
+		return -1;
 	g_hStr_InvalidMissionNames.GetString(missionIndex, missionName, sizeof(missionName));
 
 	if (SetNativeString(2, missionName, length, false) != SP_ERROR_NONE)

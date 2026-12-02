@@ -220,7 +220,7 @@ bool MC_DisableCompetitiveFinaleForCurrentCampaign(bool announce = false)
 	GetCurrentMap(g_sCurrentMap, sizeof(g_sCurrentMap));
 	g_bCompetitiveFinaleDisabled = true;
 	g_sCompetitiveFinaleOverrideCampaign[0] = '\0';
-	if (!Campaign_ExtractCampaignCode(g_sCurrentMap, g_sCompetitiveFinaleOverrideCampaign, sizeof(g_sCompetitiveFinaleOverrideCampaign)))
+	if (!MC_GetCurrentCampaignKey(g_sCompetitiveFinaleOverrideCampaign, sizeof(g_sCompetitiveFinaleOverrideCampaign)))
 	{
 		g_bCompetitiveFinaleDisabled = false;
 		return false;
