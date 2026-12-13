@@ -13,6 +13,7 @@
 #include <left4dhooks>
 #include <adminmenu>
 #include <confogl>
+#include <readyup>
 #include <l4d2_changelevel>
 #define REQUIRE_PLUGIN
 
@@ -30,6 +31,7 @@
 #define MC_COMPETITIVE_FINALE_MAP_NUMBER  4
 
 #define LIBRARY_L4D2CHANGELEVEL "l4d2_changelevel"
+#define LIBRARY_CHANGELEVEL_FIX "l4d2_fix_changelevel"
 #define LIBRARY_ADMINMENU "adminmenu"
 #define LIBRARY_CONFOGL "confogl"
 #define LIBRARY_LEFT4DHOOKS "left4dhooks"
@@ -75,6 +77,8 @@ TopMenu		  g_hTopMenu					 = null;
 Localizer	  g_hLocalizer					 = null;
 Handle		  g_hChangeMapTimer				 = null;
 Handle		  g_hVote						 = null;
+bool          g_bAutomaticFinaleVote;
+bool          g_bFinaleVoteShown;
 GlobalForward g_fwdOnCompetitiveMatchFinished;
 GlobalForward g_fwdOnNextMapChanged			 = null;
 int			  g_iMode						 = GAMEMODE_UNKNOWN;
@@ -103,7 +107,9 @@ enum MCDebugCategory
 enum struct ServerRuntimeState
 {
 	bool hasChangeLevel;
+	bool hasChangeLevelFix;
 	bool hasAdminMenu;
+	bool hasReadyUp;
 	bool hasConfogl;
 	bool hasLeft4DHooks;
 	bool competitiveMatchModeLoaded;
@@ -118,7 +124,9 @@ enum struct ServerRuntimeState
 	void Reset()
 	{
 		this.hasChangeLevel = false;
+		this.hasChangeLevelFix = false;
 		this.hasAdminMenu = false;
+		this.hasReadyUp = false;
 		this.hasConfogl = false;
 		this.hasLeft4DHooks = false;
 		this.competitiveMatchModeLoaded = false;
@@ -139,6 +147,7 @@ ServerRuntimeState g_ServerRuntime;
 #include "mission_controller/state.sp"
 #include "mission_controller/presentation.sp"
 #include "mission_controller/limits.sp"
+#include "mission_controller/finale_vote.sp"
 #include "mission_controller/menus.sp"
 #include "mission_controller/autochange.sp"
 
@@ -147,7 +156,7 @@ public Plugin myinfo =
 	name		= "[L4D2] Mission Controller",
 	author		= "lechuga",
 	description = "Unified mission control: auto change, mission menu and vote flows.",
-	version		= "1.0.0",
+	version		= "1.1.0",
 	url			= "https://github.com/AoC-Gamers/AoC-L4D2-Competitive"
 };
 
@@ -184,7 +193,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnAllPluginsLoaded()
 {
+	g_ServerRuntime.hasReadyUp = LibraryExists("readyup");
 	g_ServerRuntime.hasChangeLevel = LibraryExists(LIBRARY_L4D2CHANGELEVEL);
+	g_ServerRuntime.hasChangeLevelFix = LibraryExists(LIBRARY_CHANGELEVEL_FIX);
 	g_ServerRuntime.hasAdminMenu   = LibraryExists(LIBRARY_ADMINMENU);
 	g_ServerRuntime.hasConfogl     = LibraryExists(LIBRARY_CONFOGL);
 	g_ServerRuntime.hasLeft4DHooks = LibraryExists(LIBRARY_LEFT4DHOOKS);
@@ -194,6 +205,8 @@ public void OnAllPluginsLoaded()
 
 public void OnLibraryAdded(const char[] library)
 {
+	if (StrEqual(library, "readyup"))
+		g_ServerRuntime.hasReadyUp = true;
 	if (StrEqual(library, LIBRARY_ADMINMENU))
 	{
 		g_ServerRuntime.hasAdminMenu = true;
@@ -202,6 +215,10 @@ public void OnLibraryAdded(const char[] library)
 	if (StrEqual(library, LIBRARY_L4D2CHANGELEVEL))
 	{
 		g_ServerRuntime.hasChangeLevel = true;
+	}
+	if (StrEqual(library, LIBRARY_CHANGELEVEL_FIX))
+	{
+		g_ServerRuntime.hasChangeLevelFix = true;
 	}
 	if (StrEqual(library, LIBRARY_CONFOGL))
 	{
@@ -224,6 +241,8 @@ public void OnLibraryAdded(const char[] library)
 
 public void OnLibraryRemoved(const char[] library)
 {
+	if (StrEqual(library, "readyup"))
+		g_ServerRuntime.hasReadyUp = false;
 	if (StrEqual(library, LIBRARY_ADMINMENU))
 	{
 		g_hTopMenu			  = null;
@@ -232,6 +251,10 @@ public void OnLibraryRemoved(const char[] library)
 	if (StrEqual(library, LIBRARY_L4D2CHANGELEVEL))
 	{
 		g_ServerRuntime.hasChangeLevel = false;
+	}
+	if (StrEqual(library, LIBRARY_CHANGELEVEL_FIX))
+	{
+		g_ServerRuntime.hasChangeLevelFix = false;
 	}
 	if (StrEqual(library, LIBRARY_CONFOGL))
 	{
@@ -295,6 +318,7 @@ public void OnPluginStart()
 	if (g_ServerRuntime.lateload)
 	{
 		g_ServerRuntime.hasChangeLevel = LibraryExists(LIBRARY_L4D2CHANGELEVEL);
+		g_ServerRuntime.hasChangeLevelFix = LibraryExists(LIBRARY_CHANGELEVEL_FIX);
 		g_ServerRuntime.hasAdminMenu   = LibraryExists(LIBRARY_ADMINMENU);
 		g_ServerRuntime.hasConfogl     = LibraryExists(LIBRARY_CONFOGL);
 		g_ServerRuntime.hasLeft4DHooks = LibraryExists(LIBRARY_LEFT4DHOOKS);
@@ -307,6 +331,7 @@ public void OnPluginStart()
 
 public void OnPluginEnd()
 {
+	MC_StopFinaleVote();
 	MC_ClearChangeMapTimer();
 	MC_ClearAutoChangeState();
 
@@ -336,6 +361,7 @@ public void OnPluginEnd()
 
 	g_hTopMenu					    = null;
 	g_ServerRuntime.hasChangeLevel = false;
+	g_ServerRuntime.hasChangeLevelFix = false;
 	g_ServerRuntime.hasAdminMenu   = false;
 	g_ServerRuntime.lateload       = false;
 	g_bHasRoundEnd				    = false;
@@ -358,6 +384,7 @@ public void LGO_OnMatchModeLoaded()
 
 public void LGO_OnMatchModeUnloaded()
 {
+	MC_StopFinaleVote();
 	g_ServerRuntime.competitiveMatchModeLoaded = false;
 	MC_Debug(MC_Debug_Core, "Lifecycle: LGO_OnMatchModeUnloaded");
 	if (g_ServerRuntime.mapReady)
@@ -368,6 +395,9 @@ public void LGO_OnMatchModeUnloaded()
 
 public void OnMapStart()
 {
+	g_bFinaleVoteShown = false;
+	for (int client = 1; client <= MaxClients; client++)
+		g_iFinaleHintHalf[client] = 0;
 	g_bPublishedMatchEnd = false;
 	MC_ClearChangeMapTimer();
 	g_iRoundEndCounter = 0;
@@ -394,6 +424,7 @@ public void OnConfigsExecuted()
 
 public void OnMapEnd()
 {
+	MC_StopFinaleVote();
 	MC_ClearChangeMapTimer();
 	g_ServerRuntime.mapReady = false;
 	MC_Debug(MC_Debug_Core, "Lifecycle: OnMapEnd map=%s mode=%d", g_sCurrentMap, g_iMode);
@@ -407,11 +438,12 @@ public void OnClientPutInServer(int client)
 	if (g_cvAnnounce != null && !g_cvAnnounce.BoolValue)
 		return;
 
-	CreateTimer(10.0, MC_TimerAnnounce, client, TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(10.0, MC_TimerAnnounce, GetClientSerial(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public void OnClientDisconnect(int client)
 {
+	g_iFinaleHintHalf[client] = 0;
 	MC_ResetClientMenuState(client);
 }
 

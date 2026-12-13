@@ -89,8 +89,12 @@ void MC_BuildClientAnnouncementTarget(int client, char[] buffer, int maxlength)
 	strcopy(buffer, maxlength, g_sAnnounceMap);
 }
 
-public Action MC_TimerAnnounce(Handle timer, int client)
+public Action MC_TimerAnnounce(Handle timer, int serial)
 {
+	int client = GetClientFromSerial(serial);
+	if (!MC_IsValidHumanClient(client) || !g_cvAnnounce.BoolValue)
+		return Plugin_Stop;
+
 	MC_RefreshEffectiveFinalState();
 
 	if (!MC_IsModeEnabled(g_iMode))
@@ -99,11 +103,24 @@ public Action MC_TimerAnnounce(Handle timer, int client)
 	if (g_sNextMap[0] == '\0')
 		return Plugin_Stop;
 
-	if (!IsClientInGame(client) || IsFakeClient(client))
-		return Plugin_Stop;
-
 	if (!MC_ShouldAnnounceNextMapToClient())
 		return Plugin_Stop;
+
+	MC_AnnounceNextToClient(client);
+	return Plugin_Stop;
+}
+
+int g_iFinaleHintHalf[MAXPLAYERS + 1];
+
+void MC_AnnounceNextToClient(int client)
+{
+	if (MC_IsCurrentMapSyntheticCompetitiveFinale())
+	{
+		int half = GameRules_GetProp("m_bInSecondHalfOfRound") ? 2 : 1;
+		if (g_iFinaleHintHalf[client] == half)
+			return;
+		g_iFinaleHintHalf[client] = half;
+	}
 
 	char announceTarget[LEN_LOCALIZED_NAME];
 	MC_BuildClientAnnouncementTarget(client, announceTarget, sizeof(announceTarget));
@@ -118,10 +135,9 @@ public Action MC_TimerAnnounce(Handle timer, int client)
 			CPrintToChat(client, "%T %T", "Tag", client, "AnnounceTarget", client, announceTarget);
 	}
 
-	if (g_iMode == GAMEMODE_COOP || g_iMode == GAMEMODE_VERSUS)
+	if ((g_iMode == GAMEMODE_COOP || g_iMode == GAMEMODE_VERSUS)
+		&& !(MC_IsFinaleVoteContext() && IsInReady()))
 		CPrintToChat(client, "%T %T", "Tag", client, "AnnounceVoteHint", client);
-
-	return Plugin_Stop;
 }
 
 void MC_PrintRemainingTries(const char[] phrase, int left)
@@ -137,17 +153,24 @@ void MC_AnnounceNextTargetUpdateToAll()
 	if ((g_cvAnnounce != null && !g_cvAnnounce.BoolValue) || g_sNextMap[0] == '\0')
 		return;
 
-	char announceTarget[LEN_LOCALIZED_NAME];
-	MC_BuildClientAnnouncementTarget(LANG_SERVER, announceTarget, sizeof(announceTarget));
-
+	char phrase[32];
 	switch (g_iMode)
 	{
 		case GAMEMODE_COOP, GAMEMODE_VERSUS:
-			CPrintToChatAll("%t %t", "Tag", "VoteNextMissionUpdated", announceTarget);
+			strcopy(phrase, sizeof(phrase), "VoteNextMissionUpdated");
 		case GAMEMODE_SURVIVAL, GAMEMODE_SCAVENGE:
-			CPrintToChatAll("%t %t", "Tag", "VoteNextMapUpdated", announceTarget);
+			strcopy(phrase, sizeof(phrase), "VoteNextMapUpdated");
 		default:
-			CPrintToChatAll("%t %t", "Tag", "VoteNextTargetUpdated", announceTarget);
+			strcopy(phrase, sizeof(phrase), "VoteNextTargetUpdated");
+	}
+
+	char announceTarget[LEN_LOCALIZED_NAME];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!MC_IsValidHumanClient(client))
+			continue;
+		MC_BuildClientAnnouncementTarget(client, announceTarget, sizeof(announceTarget));
+		CPrintToChat(client, "%T %T", "Tag", client, phrase, client, announceTarget);
 	}
 }
 

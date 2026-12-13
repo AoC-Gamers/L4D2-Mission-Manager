@@ -5,6 +5,7 @@ El código y los aportes originales de lechuga, incluidos sus `.sp` e `.inc` pro
 - `colors.inc` conserva el crédito de Colored Chat Functions para exvel, Popoklopsi, Powerlord y Bara. La licencia de la copia usada en este proyecto queda pendiente de verificar.
 - `l4d2_mission_manager.sp`, `mision_manager/` y la API del manager se basan en L4D2 Mission Manager de Rikka0w0. GPL-3.0-only se concede para los aportes de lechuga. Quedan por verificar los términos del código de la versión de origen. [L4D2 Mission Manager de Rikka0w0](https://github.com/rikka0w0/l4d2_mission_manager)
 - `left4dhooks*.inc` conserva los créditos de Left 4 DHooks Direct y sus predecesores. Las cabeceras indican qué archivos usan GPL v3 o posterior y cuáles declaran GPL v3 con excepción de enlace.
+- `readyup.inc` procede de [L4D2-Competitive-Rework-Override](https://github.com/AoC-Gamers/L4D2-Competitive-Rework-Override/blob/8d006e1/addons/sourcemod/scripting/include/readyup.inc) y conserva el aviso GPL v3 o posterior.
 - `confogl.inc` corresponde al Confogl Team. Su cabecera declara GPL v3 y contiene la excepción de enlace con Source Engine y sus mods.
 - `localizer.inc` conserva el aviso GPL v3 o posterior y el copyright de Stanislav «Dragokas» Polshyn según su cabecera.
 - `builtinvotes.inc` y `builtinvotes_stocks.inc` conservan los avisos GPL v3 y las excepciones de enlace de sus cabeceras.

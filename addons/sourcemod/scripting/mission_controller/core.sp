@@ -71,6 +71,14 @@ public Action MC_CommandMissionVote(int client, int args)
 		return Plugin_Handled;
 	}
 
+	if (MC_IsFinaleVoteContext() && IsInReady())
+		return Plugin_Handled;
+
+	if (g_bAutomaticFinaleVote)
+	{
+		CPrintToChat(client, "%t %t", "Tag", "VoteAlreadyInProgress");
+		return Plugin_Handled;
+	}
 	MC_ShowMissionListMenu(client, MENU_MODE_VOTE);
 	return Plugin_Handled;
 }

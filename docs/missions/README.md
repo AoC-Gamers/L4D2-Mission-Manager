@@ -17,6 +17,28 @@ En Coop, la campaña rota al ganar el final (`finale_win`). En Versus Vanilla, r
 
 Por ejemplo, FOS con Haunted Forest instalada usa la regla del quinto capítulo. En Versus competitivo puede ejecutarla al terminar el cuarto. Si un voto elige otra campaña válida, el forward entrega esa campaña y su primer mapa.
 
+## Votación del final y elección de la próxima campaña
+
+En el cierre anticipado de Versus con Confogl y ReadyUp, el controlador
+anuncia por chat el destino previsto una vez por jugador y mitad si
+`sm_mc_announce` está habilitado. Durante ReadyUp, `!mc_vote` no abre
+el menú ni muestra avisos adicionales.
+
+Solo en la segunda mitad del cuarto capítulo, dos segundos después de
+`OnRoundIsLive`, el servidor pregunta «¿Jugamos el capítulo final?» a los
+humanos de ambos equipos. Si hay otra votación o un tiempo de espera, reintenta
+cada dos segundos hasta el segundo 20. No emite un voto en nombre de nadie.
+Una consulta ya mostrada en esta mitad evita repetir la pregunta automática.
+
+- Una mayoría de sí entre los votos emitidos permite jugar hasta el final natural.
+- Si gana el no, se mantiene el cierre al acabar la segunda mitad y se recuerda
+  `!mc_vote`. Un empate, una cancelación o la ausencia de votos conservan la regla.
+- Si vuelve ReadyUp o acaba la ronda, se cancela la consulta automática pendiente.
+
+`!mc_extend` conserva la votación manual de extensión. `!mc_vote` elige qué
+campaña se jugará después y `!mc_next` muestra la prevista. La selección previa
+se conserva al extender. Ninguna de estas votaciones carga un mapa de inmediato.
+
 ## API del controlador
 
 `l4d2_mission_controller` expone una API publica orientada al destino efectivo y al final competitivo de Versus.

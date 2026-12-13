@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Cambiado
+
+- En el cierre competitivo del cuarto capítulo, Mission Controller pregunta si se juega el final al salir de ReadyUp de la segunda mitad. El menú de `!mc_vote` aclara que la campaña elegida se juega después.
+- El controlador usa el fix de SirPlease cuando el Override anuncia `l4d2_fix_changelevel` y falta la biblioteca de LuxLuma.
+
 ### Añadido
 
 - El código propio de lechuga se ofrece bajo GPL-3.0-only. El ZIP incluye el texto de la licencia y los avisos de terceros.

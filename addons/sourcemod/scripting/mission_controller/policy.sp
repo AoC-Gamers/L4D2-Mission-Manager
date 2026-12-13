@@ -25,10 +25,7 @@ void MC_Policy_ChangeToTarget(const char[] targetMap)
 	}
 
 	MC_Debug(MC_Debug_Policy, "policy_change_target next=%s ext=%d", targetMap, g_ServerRuntime.hasChangeLevel);
-	if (g_ServerRuntime.hasChangeLevel)
-		L4D2_ChangeLevel(targetMap);
-	else
-		ServerCommand("changelevel %s", targetMap);
+	MC_ChangeMap(targetMap);
 }
 
 void MC_Policy_OnRoundStart()

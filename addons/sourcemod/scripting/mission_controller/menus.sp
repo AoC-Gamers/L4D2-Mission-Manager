@@ -109,7 +109,7 @@ void MC_ShowMissionListMenu(int client, int menuMode)
 	if (menuMode == MENU_MODE_INSTANT)
 		menu.SetTitle("Mission Controller (%s)", gamemodeName);
 	else
-		menu.SetTitle("Mission Vote (%s)", gamemodeName);
+		menu.SetTitle("%T", (gamemode == GAMEMODE_COOP || gamemode == GAMEMODE_VERSUS) ? "VoteMenuMission" : "VoteMenuMap", client);
 
 	for (int missionIndex = 0; missionIndex < missionCount; missionIndex++)
 	{
@@ -188,7 +188,10 @@ void MC_ShowMapListMenu(int client)
 	MC_ResolveMissionDisplayName(gamemode, missionIndex, client, missionDisplayName, sizeof(missionDisplayName));
 
 	Menu menu = new Menu(MC_MapListMenuHandler);
-	menu.SetTitle("%s [Maps]", missionDisplayName);
+	if (g_iSelectedMenuMode[client] == MENU_MODE_VOTE)
+		menu.SetTitle("%s\n%T", missionDisplayName, "VoteMenuMap", client);
+	else
+		menu.SetTitle("%s [Maps]", missionDisplayName);
 
 	for (int mapIndex = 0; mapIndex < mapCount; mapIndex++)
 	{
@@ -282,7 +285,7 @@ bool MC_StartChangeLevelVote(int client, int gamemode, int missionIndex, int map
 		return false;
 	}
 
-	if (IsBuiltinVoteInProgress())
+	if (g_hVote != null || IsBuiltinVoteInProgress())
 	{
 		CPrintToChat(client, "%t %t", "Tag", "VoteAlreadyInProgress");
 		return false;
@@ -337,51 +340,62 @@ bool MC_StartChangeLevelVote(int client, int gamemode, int missionIndex, int map
 
 bool MC_StartExtendMatchVote(int client)
 {
-	if (GetClientTeam(client) <= 1)
+	bool automatic = client == 0;
+	if (!automatic && GetClientTeam(client) <= 1)
 	{
 		CPrintToChat(client, "%t %t", "Tag", "InGameOnly");
 		return false;
 	}
 
-	if (IsBuiltinVoteInProgress())
+	if (g_hVote != null || IsBuiltinVoteInProgress())
 	{
-		CPrintToChat(client, "%t %t", "Tag", "VoteAlreadyInProgress");
+		if (!automatic)
+			CPrintToChat(client, "%t %t", "Tag", "VoteAlreadyInProgress");
 		return false;
 	}
 
 	int voteDelay = CheckBuiltinVoteDelay();
 	if (voteDelay > 0)
 	{
-		CPrintToChat(client, "%t %t", "Tag", "VoteDelay", voteDelay);
+		if (!automatic)
+			CPrintToChat(client, "%t %t", "Tag", "VoteDelay", voteDelay);
 		return false;
 	}
 
 	char title[192];
-	Format(title, sizeof(title), "%T", "VoteTitleCompetitiveFinale", client);
+	Format(title, sizeof(title), "%T", "VoteTitleCompetitiveFinale", automatic ? LANG_SERVER : client);
 
 	g_hVote = CreateBuiltinVote(MC_BuiltinVoteActionHandler, BuiltinVoteType_Custom_YesNo, BuiltinVoteAction_Cancel | BuiltinVoteAction_VoteEnd | BuiltinVoteAction_End);
 	if (g_hVote == null)
 	{
-		CPrintToChat(client, "%t %t", "Tag", "VoteCreateFailed");
+		if (!automatic)
+			CPrintToChat(client, "%t %t", "Tag", "VoteCreateFailed");
 		return false;
 	}
 
 	g_iVoteType = VOTE_TYPE_EXTEND_MATCH;
 	g_sVoteMap[0] = '\0';
 	SetBuiltinVoteArgument(g_hVote, title);
-	SetBuiltinVoteInitiator(g_hVote, client);
+	g_bAutomaticFinaleVote = automatic;
+	if (!automatic)
+		SetBuiltinVoteInitiator(g_hVote, client);
 	SetBuiltinVoteResultCallback(g_hVote, MC_BuiltinVoteResultHandler);
 
 	if (!DisplayBuiltinVoteToAllNonSpectators(g_hVote, FindConVar("sv_vote_timer_duration").IntValue))
 	{
+		g_bAutomaticFinaleVote = false;
 		delete g_hVote;
 		g_hVote = null;
 		g_iVoteType = VOTE_TYPE_NONE;
-		CPrintToChat(client, "%t %t", "Tag", "VoteStartFailed");
+		if (!automatic)
+			CPrintToChat(client, "%t %t", "Tag", "VoteStartFailed");
 		return false;
 	}
 
-	FakeClientCommand(client, "Vote Yes");
+	if (MC_IsFinaleVoteContext() && GameRules_GetProp("m_bInSecondHalfOfRound"))
+		g_bFinaleVoteShown = true;
+	if (!automatic)
+		FakeClientCommand(client, "Vote Yes");
 	return true;
 }
 
@@ -395,7 +409,7 @@ void MC_BuildVoteTargetLabel(int client, int gamemode, int missionIndex, int map
 				return;
 
 			char missionName[LEN_MISSION_NAME];
-			if (L4D2MM_GetMissionName(gamemode, missionIndex, missionName, sizeof(missionName)) > 0)
+			if (L4D2MM_GetMissionName(gamemode, missionIndex, missionName, sizeof(missionName)) >= 0)
 			{
 				strcopy(buffer, maxlength, missionName);
 				return;
@@ -427,20 +441,45 @@ void MC_BuildVoteTargetLabel(int client, int gamemode, int missionIndex, int map
 
 void MC_BuiltinVoteResultHandler(Handle vote, int num_votes, int num_clients, const int[][] client_info, int num_items, const int[][] item_info)
 {
+	if (vote != g_hVote)
+		return;
+
+	bool automatic = g_bAutomaticFinaleVote;
+	g_bAutomaticFinaleVote = false;
+	if (automatic && !MC_IsLiveFinaleSecondHalf())
+	{
+		DisplayBuiltinVoteFail(vote, BuiltinVoteFail_Generic);
+		return;
+	}
+
 	for (int i = 0; i < num_items; i++)
 	{
-		if (item_info[i][BUILTINVOTEINFO_ITEM_INDEX] == BUILTINVOTES_VOTE_YES
-			&& item_info[i][BUILTINVOTEINFO_ITEM_VOTES] > (num_votes / 2))
+		if (item_info[i][BUILTINVOTEINFO_ITEM_VOTES] <= num_votes / 2)
+			continue;
+
+		if (item_info[i][BUILTINVOTEINFO_ITEM_INDEX] == BUILTINVOTES_VOTE_NO)
+		{
+			DisplayBuiltinVoteFail(vote, BuiltinVoteFail_Loses);
+			if (automatic && g_cvAnnounce.BoolValue)
+				CPrintToChatAll("%t %t", "Tag", "VoteFinaleDeclined");
+			return;
+		}
+
+		if (item_info[i][BUILTINVOTEINFO_ITEM_INDEX] == BUILTINVOTES_VOTE_YES)
 		{
 			switch (g_iVoteType)
 			{
 				case VOTE_TYPE_EXTEND_MATCH:
 				{
+					if (!MC_DisableCompetitiveFinaleForCurrentCampaign(true))
+					{
+						DisplayBuiltinVoteFail(vote, BuiltinVoteFail_Generic);
+						return;
+					}
 					char extendPassText[192];
 					Format(extendPassText, sizeof(extendPassText), "%T", "VotePassCompetitiveFinale", LANG_SERVER);
 					DisplayBuiltinVotePass(vote, extendPassText);
-					if (MC_DisableCompetitiveFinaleForCurrentCampaign(true))
-						MC_Debug(MC_Debug_Announce, "extend_vote_pass current=%s mode=%d", g_sCurrentMap, g_iMode);
+					MC_Debug(MC_Debug_Announce, "extend_vote_pass current=%s mode=%d", g_sCurrentMap, g_iMode);
 				}
 				case VOTE_TYPE_NEXT_TARGET:
 				{
@@ -449,7 +488,9 @@ void MC_BuiltinVoteResultHandler(Handle vote, int num_votes, int num_clients, co
 						DisplayBuiltinVoteFail(vote, BuiltinVoteFail_Loses);
 						return;
 					}
-					DisplayBuiltinVotePass(vote, g_sVoteMap);
+					char passText[192];
+					Format(passText, sizeof(passText), "%T", "VotePassNext", LANG_SERVER);
+					DisplayBuiltinVotePass(vote, passText);
 					MC_AnnounceNextTargetUpdateToAll();
 				}
 			}
@@ -466,6 +507,12 @@ void MC_BuiltinVoteActionHandler(Handle vote, BuiltinVoteAction action, int para
 	{
 		case BuiltinVoteAction_End:
 		{
+			if (vote != g_hVote)
+			{
+				delete vote;
+				return;
+			}
+			g_bAutomaticFinaleVote = false;
 			delete vote;
 			g_hVote = null;
 			g_iVoteType = VOTE_TYPE_NONE;
@@ -473,6 +520,8 @@ void MC_BuiltinVoteActionHandler(Handle vote, BuiltinVoteAction action, int para
 		}
 		case BuiltinVoteAction_Cancel:
 		{
+			if (vote == g_hVote)
+				g_bAutomaticFinaleVote = false;
 			DisplayBuiltinVoteFail(vote, view_as<BuiltinVoteFailReason>(param1));
 		}
 	}

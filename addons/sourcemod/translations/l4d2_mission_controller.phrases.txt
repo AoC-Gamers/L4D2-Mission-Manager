@@ -62,12 +62,6 @@
 		"en"			"{green}{1} {default}rounds left until the next {lightgreen}campaign{default}."
 		"es"			"Quedan {green}{1} {default}rondas para seguir a la siguiente {lightgreen}campaña{default}."
 	}
-	"Finale1TryLeft"
-	{
-		"#format"		"{1:s}"
-		"en"			"Next Campaign{default}: {olive}{1}{default}."
-		"es"			"Queda 1 ronda. Siguiente campaña{default}: {olive}{1}{default}."
-	}
 
 	"TriesLeft"
 	{
@@ -110,54 +104,74 @@
 	}
 	"AnnounceVoteHint"
 	{
-		"en"			"You can use {olive}!mc_vote{default} to change the next mission."
-		"es"			"Puedes usar {olive}!mc_vote{default} para cambiar la siguiente misión."
+		"en"			"Use {olive}!mc_vote{default} to pick what we play next. This campaign continues."
+		"es"			"Usa {olive}!mc_vote{default} para elegir qué jugamos después. La campaña actual continúa."
 	}
 	"VoteNextMissionUpdated"
 	{
 		"#format"		"{1:s}"
-		"en"			"Next mission changed to {olive}{1}{default}."
-		"es"			"La siguiente misión cambió a {olive}{1}{default}."
+		"en"			"We’ll play {olive}{1}{default} after this campaign ends."
+		"es"			"Al terminar esta campaña jugaremos {olive}{1}{default}."
 	}
 	"VoteNextMapUpdated"
 	{
 		"#format"		"{1:s}"
-		"en"			"Next map changed to {olive}{1}{default}."
-		"es"			"El siguiente mapa cambió a {olive}{1}{default}."
+		"en"			"We’ll play {olive}{1}{default} after this map ends."
+		"es"			"Al terminar este mapa jugaremos {olive}{1}{default}."
 	}
 	"VoteNextTargetUpdated"
 	{
 		"#format"		"{1:s}"
-		"en"			"Next target changed to {olive}{1}{default}."
-		"es"			"El siguiente destino cambió a {olive}{1}{default}."
+		"en"			"Up next: {olive}{1}{default}. Play continues."
+		"es"			"Después jugaremos {olive}{1}{default}. La partida continúa."
+	}
+	"VoteFinaleDeclined"
+	{
+		"en"			"This campaign ends after this half. Use {olive}!mc_vote{default} to choose the next one."
+		"es"			"Esta campaña termina al acabar esta mitad. Usa {olive}!mc_vote{default} para elegir la próxima campaña."
+	}
+	"VoteMenuMission"
+	{
+		"en"			"Pick a campaign to play after this one"
+		"es"			"Elige qué campaña jugar al terminar esta"
+	}
+	"VoteMenuMap"
+	{
+		"en"			"Pick the next map. Play continues."
+		"es"			"Elige el próximo mapa. La partida continúa."
+	}
+	"VotePassNext"
+	{
+		"en"			"Vote passed. The current game continues."
+		"es"			"Voto aprobado. La partida actual continúa."
 	}
 	"VoteTitleMission"
 	{
 		"#format"		"{1:s}"
-		"en"			"Change next mission to {1}?"
-		"es"			"Cambiar la siguiente misión a {1}?"
+		"en"			"Play {1} after this campaign?"
+		"es"			"¿Jugamos {1} al terminar esta campaña?"
 	}
 	"VoteTitleMap"
 	{
 		"#format"		"{1:s}"
-		"en"			"Change next map to {1}?"
-		"es"			"Cambiar el siguiente mapa a {1}?"
+		"en"			"Play {1} after this map?"
+		"es"			"¿Jugamos {1} al terminar este mapa?"
 	}
 	"VoteTitleTarget"
 	{
 		"#format"		"{1:s}"
-		"en"			"Change next target to {1}?"
-		"es"			"Cambiar el siguiente destino a {1}?"
+		"en"			"Play {1} next?"
+		"es"			"¿Jugamos {1} después de esta partida?"
 	}
 	"VoteTitleCompetitiveFinale"
 	{
-		"en"			"Disable the competitive finale and play the real finale?"
-		"es"			"Desactivar el final competitivo y jugar el final real?"
+		"en"			"Play the final chapter?"
+		"es"			"¿Jugamos el capítulo final?"
 	}
 	"VotePassCompetitiveFinale"
 	{
-		"en"			"Competitive finale disabled"
-		"es"			"Final competitivo desactivado"
+		"en"			"We’ll play through the final chapter."
+		"es"			"Jugaremos hasta el capítulo final."
 	}
 	"MCNextMissionCurrent"
 	{
@@ -249,8 +263,8 @@
 	}
 	"CompetitiveFinaleAnnounceDisabled"
 	{
-		"en"			"The competitive finale was removed. The real finale map will be played."
-		"es"			"Se quitó el final competitivo. Se jugará el mapa final real."
+		"en"			"We’ll play through the final chapter of this campaign."
+		"es"			"Seguimos en esta campaña hasta jugar el capítulo final."
 	}
 	"CompetitiveFinaleAnnounceEnabled"
 	{
@@ -274,13 +288,13 @@
 	}
 	"MCHelpVote"
 	{
-		"en"			"sm_mc_vote - Open the vote menu for the next target."
-		"es"			"sm_mc_vote - Abre el menu de votacion para el siguiente destino."
+		"en"			"sm_mc_vote - Pick what to play next. The current game continues."
+		"es"			"sm_mc_vote - Vota qué jugar después. La partida actual continúa."
 	}
 	"MCHelpExtend"
 	{
-		"en"			"sm_mc_extend - Start a vote to remove the Versus competitive finale."
-		"es"			"sm_mc_extend - Inicia una votacion para quitar el final competitivo de Versus."
+		"en"			"sm_mc_extend - Vote to play the final chapter in Versus."
+		"es"			"sm_mc_extend - Vota si se juega el capítulo final en Versus."
 	}
 	"MCHelpNext"
 	{

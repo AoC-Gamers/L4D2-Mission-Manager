@@ -10,6 +10,8 @@ public void MC_EventRoundStart(Event event, const char[] name, bool dontBroadcas
 
 public void MC_EventRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
+	if (StrEqual(name, "round_end"))
+		MC_StopFinaleVote();
 	MC_CaptureRoundEndContext(name, event);
 	MC_Lifecycle_HandleSignal(name, MC_Lifecycle_SignalFromEventName(name));
 }
@@ -68,6 +70,10 @@ void MC_InitializeAutoChangeState()
 	if (g_bChangeMapScheduled && (g_iScheduledMode != g_iMode || !StrEqual(previousTarget, g_sNextMap, false)))
 		MC_ClearChangeMapTimer();
 	delete settings;
+	if (!MC_IsFinaleVoteContext())
+		MC_StopFinaleVote();
+	else
+		MC_RemindFinalePlayers();
 }
 
 void MC_ResolveAutoChangeState(KeyValues settings, KeyValues custom)
