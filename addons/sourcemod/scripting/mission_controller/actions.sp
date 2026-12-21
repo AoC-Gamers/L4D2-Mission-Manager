@@ -7,12 +7,7 @@ int g_iScheduledMode;
 
 void MC_ChangeMap(const char[] map)
 {
-	if (g_ServerRuntime.hasChangeLevel)
-		L4D2_ChangeLevel(map);
-	else if (g_ServerRuntime.hasChangeLevelFix)
-		ForceChangeLevel(map, "Mission Controller");
-	else
-		ServerCommand("changelevel %s", map);
+	ForceChangeLevel(map, "Mission Controller");
 }
 
 void MC_ClearChangeMapTimer()
@@ -42,7 +37,7 @@ public Action MC_TimerChangeMap(Handle timer)
 	g_hChangeMapTimer = null;
 	g_bChangeMapScheduled = false;
 
-	MC_Debug(MC_Debug_Action, "timer_change_map next=%s ext=%d", g_sNextMap, g_ServerRuntime.hasChangeLevel);
+	MC_Debug(MC_Debug_Action, "timer_change_map next=%s method=ForceChangeLevel", g_sNextMap);
 	MC_ChangeMap(g_sNextMap);
 
 	return Plugin_Stop;

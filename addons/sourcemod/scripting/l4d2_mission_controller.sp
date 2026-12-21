@@ -14,7 +14,6 @@
 #include <adminmenu>
 #include <confogl>
 #include <readyup>
-#include <l4d2_changelevel>
 #define REQUIRE_PLUGIN
 
 #define MENU_MODE_INSTANT				  0
@@ -30,8 +29,6 @@
 #define VOTE_TYPE_EXTEND_MATCH			  2
 #define MC_COMPETITIVE_FINALE_MAP_NUMBER  4
 
-#define LIBRARY_L4D2CHANGELEVEL "l4d2_changelevel"
-#define LIBRARY_CHANGELEVEL_FIX "l4d2_fix_changelevel"
 #define LIBRARY_ADMINMENU "adminmenu"
 #define LIBRARY_CONFOGL "confogl"
 #define LIBRARY_LEFT4DHOOKS "left4dhooks"
@@ -106,8 +103,6 @@ enum MCDebugCategory
 
 enum struct ServerRuntimeState
 {
-	bool hasChangeLevel;
-	bool hasChangeLevelFix;
 	bool hasAdminMenu;
 	bool hasReadyUp;
 	bool hasConfogl;
@@ -123,8 +118,6 @@ enum struct ServerRuntimeState
 	 */
 	void Reset()
 	{
-		this.hasChangeLevel = false;
-		this.hasChangeLevelFix = false;
 		this.hasAdminMenu = false;
 		this.hasReadyUp = false;
 		this.hasConfogl = false;
@@ -156,7 +149,7 @@ public Plugin myinfo =
 	name		= "[L4D2] Mission Controller",
 	author		= "lechuga",
 	description = "Unified mission control: auto change, mission menu and vote flows.",
-	version		= "1.1.0",
+	version		= "1.1.1",
 	url			= "https://github.com/AoC-Gamers/AoC-L4D2-Competitive"
 };
 
@@ -194,8 +187,6 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 public void OnAllPluginsLoaded()
 {
 	g_ServerRuntime.hasReadyUp = LibraryExists("readyup");
-	g_ServerRuntime.hasChangeLevel = LibraryExists(LIBRARY_L4D2CHANGELEVEL);
-	g_ServerRuntime.hasChangeLevelFix = LibraryExists(LIBRARY_CHANGELEVEL_FIX);
 	g_ServerRuntime.hasAdminMenu   = LibraryExists(LIBRARY_ADMINMENU);
 	g_ServerRuntime.hasConfogl     = LibraryExists(LIBRARY_CONFOGL);
 	g_ServerRuntime.hasLeft4DHooks = LibraryExists(LIBRARY_LEFT4DHOOKS);
@@ -211,14 +202,6 @@ public void OnLibraryAdded(const char[] library)
 	{
 		g_ServerRuntime.hasAdminMenu = true;
 		MC_TryAttachAdminMenu();
-	}
-	if (StrEqual(library, LIBRARY_L4D2CHANGELEVEL))
-	{
-		g_ServerRuntime.hasChangeLevel = true;
-	}
-	if (StrEqual(library, LIBRARY_CHANGELEVEL_FIX))
-	{
-		g_ServerRuntime.hasChangeLevelFix = true;
 	}
 	if (StrEqual(library, LIBRARY_CONFOGL))
 	{
@@ -247,14 +230,6 @@ public void OnLibraryRemoved(const char[] library)
 	{
 		g_hTopMenu			  = null;
 		g_ServerRuntime.hasAdminMenu = false;
-	}
-	if (StrEqual(library, LIBRARY_L4D2CHANGELEVEL))
-	{
-		g_ServerRuntime.hasChangeLevel = false;
-	}
-	if (StrEqual(library, LIBRARY_CHANGELEVEL_FIX))
-	{
-		g_ServerRuntime.hasChangeLevelFix = false;
 	}
 	if (StrEqual(library, LIBRARY_CONFOGL))
 	{
@@ -317,8 +292,6 @@ public void OnPluginStart()
 
 	if (g_ServerRuntime.lateload)
 	{
-		g_ServerRuntime.hasChangeLevel = LibraryExists(LIBRARY_L4D2CHANGELEVEL);
-		g_ServerRuntime.hasChangeLevelFix = LibraryExists(LIBRARY_CHANGELEVEL_FIX);
 		g_ServerRuntime.hasAdminMenu   = LibraryExists(LIBRARY_ADMINMENU);
 		g_ServerRuntime.hasConfogl     = LibraryExists(LIBRARY_CONFOGL);
 		g_ServerRuntime.hasLeft4DHooks = LibraryExists(LIBRARY_LEFT4DHOOKS);
@@ -360,8 +333,6 @@ public void OnPluginEnd()
 	}
 
 	g_hTopMenu					    = null;
-	g_ServerRuntime.hasChangeLevel = false;
-	g_ServerRuntime.hasChangeLevelFix = false;
 	g_ServerRuntime.hasAdminMenu   = false;
 	g_ServerRuntime.lateload       = false;
 	g_bHasRoundEnd				    = false;

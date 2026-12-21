@@ -24,7 +24,7 @@ void MC_Policy_ChangeToTarget(const char[] targetMap)
 		return;
 	}
 
-	MC_Debug(MC_Debug_Policy, "policy_change_target next=%s ext=%d", targetMap, g_ServerRuntime.hasChangeLevel);
+	MC_Debug(MC_Debug_Policy, "policy_change_target next=%s method=ForceChangeLevel", targetMap);
 	MC_ChangeMap(targetMap);
 }
 

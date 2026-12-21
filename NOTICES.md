@@ -9,7 +9,6 @@ El código y los aportes originales de lechuga, incluidos sus `.sp` e `.inc` pro
 - `confogl.inc` corresponde al Confogl Team. Su cabecera declara GPL v3 y contiene la excepción de enlace con Source Engine y sus mods.
 - `localizer.inc` conserva el aviso GPL v3 o posterior y el copyright de Stanislav «Dragokas» Polshyn según su cabecera.
 - `builtinvotes.inc` y `builtinvotes_stocks.inc` conservan los avisos GPL v3 y las excepciones de enlace de sus cabeceras.
-- `l4d2_changelevel.inc` conserva su referencia a Left 4 Fix de LuxLuma. Sus términos quedan por verificar para esta copia. [Left 4 Fix](https://github.com/LuxLuma/Left-4-fix)
 - `campaign_manager.inc` y `language_manager.inc` conservan su atribución a lechuga como bibliotecas compartidas.
 
 ## Aviso del SDK de SourceMod

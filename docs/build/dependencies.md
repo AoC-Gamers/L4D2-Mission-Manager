@@ -64,15 +64,11 @@ Dependencia opcional para Versus competitivo. El panel automático necesita
 los forwards `OnReadyUpInitiate` y `OnRoundIsLive` y el native `IsInReady`.
 Sin ReadyUp se conserva la votación manual. El servidor proporciona el plugin.
 
-### `l4d2_changelevel.inc`
+### Cambio de mapa
 
-El controlador usa `L4D2_ChangeLevel` si está disponible la biblioteca opcional
-`l4d2_changelevel` de LuxLuma. En su ausencia consulta el estado de la biblioteca
-`l4d2_fix_changelevel`, registrada por L4D2-Competitive-Rework-Override.
-El controlador la detecta al iniciar y actualiza su estado al añadirla o retirarla.
-Si está disponible usa `ForceChangeLevel` para que el fix intercepte el cambio.
-En los demás casos conserva el comando `changelevel`. El mismo orden se aplica
-a los cambios inmediatos y a los programados.
+Mission Controller usa `ForceChangeLevel` de SourceMod para los cambios
+inmediatos y programados. La instalación de plugins que interceptan esa
+llamada es independiente del controlador.
 
 ## Bibliotecas usadas indirectamente
 

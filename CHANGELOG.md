@@ -5,7 +5,7 @@
 ### Cambiado
 
 - En el cierre competitivo del cuarto capítulo, Mission Controller pregunta si se juega el final al salir de ReadyUp de la segunda mitad. El menú de `!mc_vote` aclara que la campaña elegida se juega después.
-- El controlador usa el fix de SirPlease cuando el Override anuncia `l4d2_fix_changelevel` y falta la biblioteca de LuxLuma.
+- Mission Controller 1.1.1 usa directamente `ForceChangeLevel` de SourceMod en los cambios inmediatos y programados. Se retiran el include de cambio de mapa y la detección de proveedores externos.
 
 ### Añadido
 
