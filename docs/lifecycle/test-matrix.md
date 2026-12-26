@@ -1,9 +1,6 @@
 # Mission Controller Lifecycle Test Matrix
 
-Esta matriz sirve para validar que `l4d2_mission_controller` respeta el contrato de lifecycle definido en:
-
-- `docs/l4d2-mode-lifecycle-business-rules.md`
-- `docs/l4d2_game_events.json`
+Esta matriz comprueba que `l4d2_mission_controller` respeta las [reglas del ciclo de vida por modo](README.md).
 
 Tambien cubre el formato actual de config:
 
