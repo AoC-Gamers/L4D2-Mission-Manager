@@ -1,8 +1,64 @@
-ArrayList g_hStr_InvalidMissionNames;
+enum struct MissionCatalog
+{
+	StringMap manifests;
+	StringMap mapAvailability;
+	ArrayList invalid;
+	ArrayList names[COUNT_MM_GAMEMODE];
+	ArrayList entries[COUNT_MM_GAMEMODE];
+	ArrayList maps[COUNT_MM_GAMEMODE];
 
-ArrayList g_hStr_MissionNames[COUNT_MM_GAMEMODE];
-ArrayList g_hInt_Entries[COUNT_MM_GAMEMODE];
-ArrayList g_hStr_Maps[COUNT_MM_GAMEMODE];
+	void Init()
+	{
+		this.manifests = new StringMap();
+		this.mapAvailability = new StringMap();
+		this.invalid = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+		for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+		{
+			this.names[i] = new ArrayList(ByteCountToCells(LEN_MISSION_NAME));
+			this.entries[i] = new ArrayList();
+			this.entries[i].Push(0);
+			this.maps[i] = new ArrayList(ByteCountToCells(LEN_MAP_FILENAME));
+		}
+	}
+
+	// Keep failed lookups too. A missing chapter can exclude the entire
+	// campaign, so the published map lists alone cannot detect its return.
+	bool IsMapAvailable(const char[] map)
+	{
+		bool available;
+		if (!this.mapAvailability.GetValue(map, available))
+		{
+			available = IsMapValid(map);
+			this.mapAvailability.SetValue(map, available);
+		}
+		return available;
+	}
+
+	bool IsEmpty()
+	{
+		for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+		{
+			if (this.names[i].Length > 0)
+				return false;
+		}
+		return true;
+	}
+
+	void Close()
+	{
+		delete this.manifests;
+		delete this.mapAvailability;
+		delete this.invalid;
+		for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+		{
+			delete this.names[i];
+			delete this.entries[i];
+			delete this.maps[i];
+		}
+	}
+}
+
+MissionCatalog g_Catalog;
 
 void MM_LoadCustomMapOverrides()
 {
@@ -200,63 +256,24 @@ bool MM_HasScopedMapKey(StringMap store, const char[] mapFile, const char[] miss
 	return store.GetValue(overrideKey, dummy);
 }
 
-bool MM_IsKnownMap(const char[] mapFile, const char[] missionName, int gamemode)
-{
-	if (IsMapValid(mapFile))
-	{
-		return true;
-	}
-
-	return MM_HasScopedMapKey(g_smCustomMaps, mapFile, missionName, gamemode);
-}
-
 bool MM_ShouldIgnoreInvalidMap(const char[] mapFile, const char[] missionName, int gamemode)
 {
 	return MM_HasScopedMapKey(g_smIgnoredInvalidMaps, mapFile, missionName, gamemode);
 }
 
-void MM_InitLists()
-{
-	g_hStr_InvalidMissionNames = new ArrayList(LEN_MISSION_NAME);
-
-	for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
-	{
-		g_hStr_MissionNames[i] = new ArrayList(LEN_MISSION_NAME);
-		g_hInt_Entries[i] = new ArrayList(1);
-		g_hInt_Entries[i].Push(0);
-		g_hStr_Maps[i] = new ArrayList(LEN_MAP_FILENAME);
-	}
-}
-
-void MM_FreeLists()
-{
-	delete g_hStr_InvalidMissionNames;
-	g_hStr_InvalidMissionNames = null;
-
-	for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
-	{
-		delete g_hStr_MissionNames[i];
-		delete g_hInt_Entries[i];
-		delete g_hStr_Maps[i];
-		g_hStr_MissionNames[i] = null;
-		g_hInt_Entries[i] = null;
-		g_hStr_Maps[i] = null;
-	}
-}
-
 ArrayList MM_GetMissionNameList(int gamemode)
 {
-	return g_hStr_MissionNames[MM_InternalGamemodeToIndex(gamemode)];
+	return g_Catalog.names[MM_InternalGamemodeToIndex(gamemode)];
 }
 
 ArrayList MM_GetEntryList(int gamemode)
 {
-	return g_hInt_Entries[MM_InternalGamemodeToIndex(gamemode)];
+	return g_Catalog.entries[MM_InternalGamemodeToIndex(gamemode)];
 }
 
 ArrayList MM_GetMapList(int gamemode)
 {
-	return g_hStr_Maps[MM_InternalGamemodeToIndex(gamemode)];
+	return g_Catalog.maps[MM_InternalGamemodeToIndex(gamemode)];
 }
 
 public int Native_GetNumberOfMissions(Handle plugin, int numParams)
@@ -268,7 +285,7 @@ public int Native_GetNumberOfMissions(Handle plugin, int numParams)
 	if (!MM_InternalIsValidGamemode(gamemode))
 		return -1;
 
-	return g_hStr_MissionNames[MM_InternalGamemodeToIndex(gamemode)].Length;
+	return g_Catalog.names[MM_InternalGamemodeToIndex(gamemode)].Length;
 }
 
 public int Native_FindMissionIndexByName(Handle plugin, int numParams)
@@ -552,7 +569,7 @@ public int Native_GetMapUniqueIDCount(Handle plugin, int numParams)
 
 public int Native_GetNumberOfInvalidMissions(Handle plugin, int numParams)
 {
-	return g_hStr_InvalidMissionNames.Length;
+	return g_Catalog.invalid.Length;
 }
 
 public int Native_GetInvalidMissionName(Handle plugin, int numParams)
@@ -563,10 +580,10 @@ public int Native_GetInvalidMissionName(Handle plugin, int numParams)
 	int missionIndex = GetNativeCell(1);
 	int length = GetNativeCell(3);
 
-	char missionName[LEN_MISSION_NAME];
-	if (missionIndex < 0 || missionIndex >= g_hStr_InvalidMissionNames.Length)
+	char missionName[PLATFORM_MAX_PATH];
+	if (missionIndex < 0 || missionIndex >= g_Catalog.invalid.Length)
 		return -1;
-	g_hStr_InvalidMissionNames.GetString(missionIndex, missionName, sizeof(missionName));
+	g_Catalog.invalid.GetString(missionIndex, missionName, sizeof(missionName));
 
 	if (SetNativeString(2, missionName, length, false) != SP_ERROR_NONE)
 		return -1;

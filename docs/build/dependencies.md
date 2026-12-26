@@ -4,12 +4,10 @@
 
 Este documento explica por que el repositorio incluye mas bibliotecas de las que parecen necesarias a primera vista.
 
-Los plugins principales son solo dos:
-
-- `l4d2_mission_manager`
-- `l4d2_mission_controller`
-
-Pero ambos dependen de varias bibliotecas locales para compilar y para exponer una API publica consistente.
+El catálogo pertenece a `l4d2_mission_manager`. Tanto `l4d2_mission_controller`
+como `l4d2_mission_fixes` requieren el manager y se pueden instalar por separado.
+El satélite de correcciones consume el include del manager y SourceMod. No registra
+una biblioteca adicional.
 
 ## Bibliotecas usadas directamente
 

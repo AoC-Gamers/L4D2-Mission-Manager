@@ -32,6 +32,7 @@ El [mapa de paquete](../../scripts/package/package-map.json) declara los
 entrypoints, sus destinos y los archivos que acompañan a cada plugin.
 
 - `l4d2_mission_controller.sp` → `addons/sourcemod/plugins/l4d2_mission_controller.smx`
+- `l4d2_mission_fixes.sp` → `addons/sourcemod/plugins/l4d2_mission_fixes.smx` (opcional)
 - `l4d2_mission_manager.sp` → `addons/sourcemod/plugins/l4d2_mission_manager.smx`
 
 

@@ -383,6 +383,13 @@ void MC_OnRotationRulesChanged(ConVar convar, const char[] oldValue, const char[
 		MC_InitializeAutoChangeState();
 }
 
+public void OnL4D2MMUpdateList()
+{
+	// Mission and map indexes belong to a single catalog generation.
+	if (g_ServerRuntime.mapReady)
+		MC_InitializeAutoChangeState();
+}
+
 public void OnConfigsExecuted()
 {
 	g_iMode = L4D_GetGameModeType();

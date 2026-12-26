@@ -89,7 +89,7 @@ public Action Command_List(int client, int args)
 			ReplyToCommand(client, "%T %T", "Tag", language, "InvalidMissionsHeader", language, missionCount);
 			for (int iMission = 0; iMission < missionCount; iMission++)
 			{
-				char missionName[LEN_MISSION_NAME];
+				char missionName[PLATFORM_MAX_PATH];
 				L4D2MM_GetInvalidMissionName(iMission, missionName, sizeof(missionName));
 				ReplyToCommand(client, "  - %s", missionName);
 			}

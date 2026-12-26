@@ -12,11 +12,33 @@ int g_MissionParser_UnknownCurLayer;
 MissionParserState g_MissionParser_UnknownPreState;
 MissionParserState g_MissionParser_State;
 
-int g_MissionParser_CurGameMode;
+int g_MissionParser_ModeIndex;
 char g_MissionParser_MissionName[LEN_MISSION_NAME];
 int g_MissionParser_CurMapID;
-ArrayList g_hIntMap_Index;
-ArrayList g_hStrMap_FileName;
+bool g_MissionParser_HasMap;
+
+// SMC callbacks only populate this file's working set. A failed parse can
+// therefore be retried without exposing incomplete chapters or duplicate modes.
+enum struct ParsedMode
+{
+	ArrayList maps;
+	bool invalidIndex;
+}
+
+ParsedMode g_ParsedModes[COUNT_MM_GAMEMODE];
+
+SMCError MM_ParseDocument(SMCParser parser, const char[] text, int &line, int &col)
+{
+	g_MissionParser_State = MPS_ROOT;
+	g_MissionParser_MissionName[0] = '\0';
+	for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+	{
+		delete g_ParsedModes[i].maps;
+		g_ParsedModes[i].invalidIndex = false;
+	}
+
+	return parser.ParseString(text, line, col);
+}
 
 public SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool opt_quotes)
 {
@@ -48,16 +70,18 @@ public SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool
 		}
 		case MPS_MODES:
 		{
-			g_MissionParser_CurGameMode = MM_InternalResolveBasicGamemode(name);
-			if (g_MissionParser_CurGameMode == GAMEMODE_UNKNOWN)
+			g_MissionParser_ModeIndex = MM_InternalGamemodeToIndex(MM_InternalResolveBasicGamemode(name));
+			if (g_MissionParser_ModeIndex < 0)
 			{
 				g_MissionParser_UnknownPreState = g_MissionParser_State;
 				g_MissionParser_UnknownCurLayer = 1;
 				g_MissionParser_State = MPS_UNKNOWN;
 			}
 			else {
-				g_hIntMap_Index.Clear();
-				g_hStrMap_FileName.Clear();
+				if (g_ParsedModes[g_MissionParser_ModeIndex].maps == null)
+					g_ParsedModes[g_MissionParser_ModeIndex].maps = new ArrayList(ByteCountToCells(LEN_MAP_FILENAME));
+				else
+					g_ParsedModes[g_MissionParser_ModeIndex].invalidIndex = true;
 				g_MissionParser_State = MPS_GAMEMODE;
 			}
 		}
@@ -68,6 +92,7 @@ public SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool
 			{
 				g_MissionParser_State = MPS_MAP;
 				g_MissionParser_CurMapID = mapID;
+				g_MissionParser_HasMap = false;
 			}
 			else {
 				g_MissionParser_UnknownPreState = g_MissionParser_State;
@@ -105,10 +130,14 @@ public SMCResult MissionParser_KeyValue(SMCParser smc, const char[] key, const c
 		{
 			if (StrEqual("Map", key, false))
 			{
-				g_hIntMap_Index.Push(g_MissionParser_CurMapID);
+				ArrayList maps = g_ParsedModes[g_MissionParser_ModeIndex].maps;
+				if (g_MissionParser_CurMapID != maps.Length + 1 || value[0] == '\0' || strlen(value) >= LEN_MAP_FILENAME)
+					g_ParsedModes[g_MissionParser_ModeIndex].invalidIndex = true;
+				g_MissionParser_HasMap = true;
+
 				char mapFileName[LEN_MAP_FILENAME];
 				String_ToLower(value, mapFileName, sizeof(mapFileName));
-				g_hStrMap_FileName.PushString(mapFileName);
+				maps.PushString(mapFileName);
 			}
 		}
 	}
@@ -131,82 +160,11 @@ public SMCResult MissionParser_EndSection(SMCParser smc)
 		case MPS_GAMEMODE:
 		{
 			g_MissionParser_State = MPS_MODES;
-
-			int numOfValidMaps = 0;
-			int numOfIgnoredInvalidMaps = 0;
-			char mapFile[LEN_MAP_FILENAME];
-			int mapCount = g_hIntMap_Index.Length;
-
-			for (int mapArrayIndex = 0; mapArrayIndex < mapCount; mapArrayIndex++)
-			{
-				int expectedMapIndex = mapArrayIndex + 1;
-				if (g_hIntMap_Index.Get(mapArrayIndex) != expectedMapIndex)
-				{
-					char gamemodeName[LEN_GAMEMODE_NAME];
-					MM_InternalGamemodeToString(g_MissionParser_CurGameMode, gamemodeName, sizeof(gamemodeName));
-					if (g_hStr_InvalidMissionNames.FindString(g_MissionParser_MissionName) < 0)
-					{
-						g_hStr_InvalidMissionNames.PushString(g_MissionParser_MissionName);
-					}
-					LogToFile(g_sLogPath, "Mission %s contains invalid \"%s\" section", g_MissionParser_MissionName, gamemodeName);
-					return SMCParse_HaltFail;
-				}
-
-				g_hStrMap_FileName.GetString(mapArrayIndex, mapFile, sizeof(mapFile));
-				if (!MM_IsKnownMap(mapFile, g_MissionParser_MissionName, g_MissionParser_CurGameMode))
-				{
-					if (MM_ShouldIgnoreInvalidMap(mapFile, g_MissionParser_MissionName, g_MissionParser_CurGameMode))
-					{
-						numOfIgnoredInvalidMaps++;
-						continue;
-					}
-
-					char gamemodeName[LEN_GAMEMODE_NAME];
-					MM_InternalGamemodeToString(g_MissionParser_CurGameMode, gamemodeName, sizeof(gamemodeName));
-					if (g_hStr_InvalidMissionNames.FindString(g_MissionParser_MissionName) < 0)
-					{
-						g_hStr_InvalidMissionNames.PushString(g_MissionParser_MissionName);
-					}
-					LogToFile(g_sLogPath, "Mission %s contains invalid map not allowed by overrides: \"%s\", gamemode: \"%s\"", g_MissionParser_MissionName, mapFile, gamemodeName);
-					return SMCParse_HaltFail;
-				}
-				numOfValidMaps++;
-			}
-
-			if (numOfValidMaps < 1)
-			{
-				if (numOfIgnoredInvalidMaps > 0)
-				{
-					return SMCParse_Continue;
-				}
-
-				char gamemodeName[LEN_GAMEMODE_NAME];
-				MM_InternalGamemodeToString(g_MissionParser_CurGameMode, gamemodeName, sizeof(gamemodeName));
-				LogToFile(g_sLogPath, "Mission %s does not contain any valid map in gamemode: \"%s\"", g_MissionParser_MissionName, gamemodeName);
-				return SMCParse_Continue;
-			}
-
-			ArrayList mapList = MM_GetMapList(g_MissionParser_CurGameMode);
-
-			for (int mapArrayIndex = 0; mapArrayIndex < mapCount; mapArrayIndex++)
-			{
-				g_hStrMap_FileName.GetString(mapArrayIndex, mapFile, sizeof(mapFile));
-				if (!MM_IsKnownMap(mapFile, g_MissionParser_MissionName, g_MissionParser_CurGameMode)
-					&& MM_ShouldIgnoreInvalidMap(mapFile, g_MissionParser_MissionName, g_MissionParser_CurGameMode))
-				{
-					continue;
-				}
-				mapList.PushString(mapFile);
-			}
-
-			ArrayList entryList = MM_GetEntryList(g_MissionParser_CurGameMode);
-			entryList.Push(mapList.Length);
-
-			ArrayList missionName = MM_GetMissionNameList(g_MissionParser_CurGameMode);
-			missionName.PushString(g_MissionParser_MissionName);
 		}
 		case MPS_MAP:
 		{
+			if (!g_MissionParser_HasMap)
+				g_ParsedModes[g_MissionParser_ModeIndex].invalidIndex = true;
 			g_MissionParser_State = MPS_GAMEMODE;
 		}
 		case MPS_UNKNOWN:
@@ -222,74 +180,217 @@ public SMCResult MissionParser_EndSection(SMCParser smc)
 	return SMCParse_Continue;
 }
 
-void ParseMissions()
+Action MM_ValidateMode(MissionCatalog catalog, const char[] file, int index, bool &valid)
 {
-	DirectoryListing dirList;
-	dirList = OpenDirectory("missions", true, NULL_STRING);
-	MM_Debug(MM_Debug_Parse, "OpenDirectory path=missions use_valve_fs=1 success=%d", dirList != null);
+	ArrayList maps = g_ParsedModes[index].maps;
+	int mode = g_MMInternalGamemodes[index].mode;
+	char modeName[LEN_GAMEMODE_NAME];
+	MM_InternalGamemodeToString(mode, modeName, sizeof(modeName));
 
-	if (dirList == null)
+	Action result = Plugin_Continue;
+	if (g_fwdModeValidate.FunctionCount > 0)
 	{
-		LogToFile(g_sLogPath, "[SM] Plugin is not running! Could not locate mission folder");
-		SetFailState("Could not locate mission folder");
+		Call_StartForward(g_fwdModeValidate);
+		Call_PushString(file);
+		Call_PushString(modeName);
+		Call_PushCell(maps);
+		Call_Finish(result);
+		if (result >= Plugin_Handled)
+			return result;
 	}
-	else {
-		SMCParser parser = SMC_CreateParser();
-		parser.OnEnterSection = MissionParser_NewSection;
-		parser.OnLeaveSection = MissionParser_EndSection;
-		parser.OnKeyValue = MissionParser_KeyValue;
 
-		g_hIntMap_Index = new ArrayList(1);
-		g_hStrMap_FileName = new ArrayList(LEN_MAP_FILENAME);
+	if (g_ParsedModes[index].invalidIndex)
+	{
+		valid = false;
+		LogToFile(g_sLogPath, "Invalid chapter sequence in missions/%s (%s)", file, modeName);
+		return Plugin_Handled;
+	}
 
-		char missionPath[PLATFORM_MAX_PATH];
-		char missionFileName[PLATFORM_MAX_PATH];
-		FileType fileType;
-		while (dirList.GetNext(missionFileName, PLATFORM_MAX_PATH, fileType))
+	char map[LEN_MAP_FILENAME];
+	for (int i = 0; i < maps.Length; i++)
+	{
+		maps.GetString(i, map, sizeof(map));
+		if (catalog.IsMapAvailable(map)
+			|| MM_HasScopedMapKey(g_smCustomMaps, map, g_MissionParser_MissionName, mode))
+			continue;
+
+		if (MM_ShouldIgnoreInvalidMap(map, g_MissionParser_MissionName, mode))
 		{
-			if (fileType == FileType_File && strcmp("credits.txt", missionFileName, false) != 0)
+			maps.Erase(i);
+			i--;
+			continue;
+		}
+
+		if (g_fwdMapValidate.FunctionCount > 0)
+		{
+			char replacement[LEN_MAP_FILENAME];
+			strcopy(replacement, sizeof(replacement), map);
+			Call_StartForward(g_fwdMapValidate);
+			Call_PushString(file);
+			Call_PushString(modeName);
+			Call_PushStringEx(replacement, sizeof(replacement), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
+			Call_PushCell(sizeof(replacement));
+			Call_Finish(result);
+			if (result >= Plugin_Handled)
+				return result;
+
+			if (result == Plugin_Changed && catalog.IsMapAvailable(replacement))
 			{
-				FormatEx(missionPath, sizeof(missionPath), "missions/%s", missionFileName);
-
-				if (MM_IsDebugEnabled(MM_Debug_Parse))
-				{
-					File missionFileFs = OpenFile(missionPath, "rt", false);
-					File missionFileValve = OpenFile(missionPath, "rt", true);
-					MM_Debug(
-						MM_Debug_Parse,
-						"Mission parse candidate name=%s path=%s exists_fs=%d open_fs=%d open_valve=%d",
-						missionFileName,
-						missionPath,
-						FileExists(missionPath, false),
-						missionFileFs != null,
-						missionFileValve != null
-					);
-					delete missionFileFs;
-					delete missionFileValve;
-				}
-
-				g_MissionParser_State = MPS_ROOT;
-				int line = 0;
-				int col = 0;
-				SMCError err = MM_ParseValveFsFile(parser, missionPath, line, col);
-				if (err != SMCError_Okay)
-				{
-					g_hStr_InvalidMissionNames.PushString(missionPath);
-					LogToFile(g_sLogPath, "An error occured while parsing %s, code:%d, line:%d, col:%d", missionPath, err, line, col);
-				}
-				else
-				{
-					MM_Debug(MM_Debug_Parse, "Mission parsed successfully path=%s", missionPath);
-				}
+				String_ToLower(replacement, map, sizeof(map));
+				maps.SetString(i, map);
+				continue;
 			}
 		}
 
-		delete parser;
-		delete g_hIntMap_Index;
-		delete g_hStrMap_FileName;
-		delete dirList;
-		g_hIntMap_Index = null;
-		g_hStrMap_FileName = null;
+		LogToFile(g_sLogPath, "Invalid map \"%s\" in missions/%s (%s)", map, file, modeName);
+		valid = false;
+		return Plugin_Handled;
 	}
+	return Plugin_Continue;
 }
 
+bool MM_AddMission(MissionCatalog catalog, const char[] file)
+{
+	if (g_MissionParser_MissionName[0] == '\0')
+		return false;
+
+	bool valid = true;
+	for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+	{
+		if (g_ParsedModes[i].maps == null)
+			continue;
+
+		Action result = MM_ValidateMode(catalog, file, i, valid);
+		if (result == Plugin_Stop)
+		{
+			MM_Debug(MM_Debug_Parse, "Skipping unavailable mission file=%s", file);
+			return true;
+		}
+		if (result == Plugin_Handled)
+			delete g_ParsedModes[i].maps;
+	}
+
+	// A listener may reject the whole campaign while validating its last mode.
+	char map[LEN_MAP_FILENAME];
+	for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+	{
+		ArrayList maps = g_ParsedModes[i].maps;
+		if (maps == null || maps.Length == 0)
+			continue;
+
+		for (int j = 0; j < maps.Length; j++)
+		{
+			maps.GetString(j, map, sizeof(map));
+			catalog.maps[i].PushString(map);
+		}
+		catalog.entries[i].Push(catalog.maps[i].Length);
+		catalog.names[i].PushString(g_MissionParser_MissionName);
+	}
+	return valid;
+}
+
+bool MM_NextManifest(DirectoryListing directory, StringMap seen, char[] file, int length)
+{
+	FileType type;
+	while (directory.GetNext(file, length, type))
+	{
+		if (type == FileType_File && !StrEqual(file, "credits.txt", false) && seen.SetValue(file, true, false))
+			return true;
+	}
+	return false;
+}
+
+bool MM_AvailabilityChanged()
+{
+	DirectoryListing directory = OpenDirectory("missions", true, NULL_STRING);
+	if (directory == null)
+	{
+		LogToFile(g_sLogPath, "Cannot check mission availability, keeping previous catalog");
+		return false;
+	}
+
+	// ValveFS may enumerate the same names in a different order.
+	StringMap seen = new StringMap();
+	char file[PLATFORM_MAX_PATH];
+	bool changed = false;
+	while (MM_NextManifest(directory, seen, file, sizeof(file)))
+	{
+		if (!g_Catalog.manifests.ContainsKey(file))
+		{
+			changed = true;
+			break;
+		}
+	}
+	changed = changed || seen.Size != g_Catalog.manifests.Size;
+	delete directory;
+	delete seen;
+	if (changed)
+	{
+		MM_Debug(MM_Debug_Parse, "Mounted mission files changed");
+		return true;
+	}
+
+	// A multipart campaign can retain its manifest while losing its BSPs.
+	StringMapSnapshot keys = g_Catalog.mapAvailability.Snapshot();
+	char map[LEN_MAP_FILENAME];
+	for (int i = 0; i < keys.Length; i++)
+	{
+		keys.GetKey(i, map, sizeof(map));
+		bool previous;
+		g_Catalog.mapAvailability.GetValue(map, previous);
+		if (IsMapValid(map) != previous)
+		{
+			MM_Debug(MM_Debug_Parse, "Map availability changed map=%s previous=%d", map, previous);
+			changed = true;
+			break;
+		}
+	}
+	delete keys;
+	return changed;
+}
+
+bool ParseMissions()
+{
+	DirectoryListing dirList = OpenDirectory("missions", true, NULL_STRING);
+	if (dirList == null)
+		return false;
+
+	MissionCatalog next;
+	next.Init();
+	SMCParser parser = new SMCParser();
+	parser.OnEnterSection = MissionParser_NewSection;
+	parser.OnLeaveSection = MissionParser_EndSection;
+	parser.OnKeyValue = MissionParser_KeyValue;
+
+	char path[PLATFORM_MAX_PATH], file[PLATFORM_MAX_PATH];
+	while (MM_NextManifest(dirList, next.manifests, file, sizeof(file)))
+	{
+		FormatEx(path, sizeof(path), "missions/%s", file);
+		int line = 0, col = 0;
+		SMCError err = MM_ParseValveFsFile(parser, path, file, line, col);
+		if (err != SMCError_Okay)
+		{
+			LogToFile(g_sLogPath, "Error parsing %s, code:%d, line:%d, col:%d", path, err, line, col);
+			next.invalid.PushString(path);
+		}
+		else if (!MM_AddMission(next, file))
+		{
+			next.invalid.PushString(path);
+		}
+	}
+
+	for (int i = 0; i < COUNT_MM_GAMEMODE; i++)
+		delete g_ParsedModes[i].maps;
+	delete parser;
+	delete dirList;
+
+	if (next.IsEmpty())
+	{
+		next.Close();
+		return false;
+	}
+
+	g_Catalog.Close();
+	g_Catalog = next;
+	return true;
+}

@@ -1,11 +1,12 @@
 #pragma semicolon 1
 #pragma newdecls required
+#pragma dynamic 16384
 
+#include <sourcemod>
 #include <campaign_manager>
 #include <l4d2_mission_manager>
 #include <left4dhooks>
 #include <sdktools>
-#include <sourcemod>
 
 char g_sLogPath[PLATFORM_MAX_PATH];
 
@@ -17,6 +18,18 @@ char g_sLogPath[PLATFORM_MAX_PATH];
 
 ConVar g_cvDebug = null;
 GlobalForward g_fwdOnL4D2MMUpdateList = null;
+GlobalForward g_fwdPreParse;
+GlobalForward g_fwdParseError;
+GlobalForward g_fwdModeValidate;
+GlobalForward g_fwdMapValidate;
+
+enum struct PluginRuntimeState
+{
+	bool refreshPending;
+	bool rebuilding;
+}
+
+PluginRuntimeState g_Runtime;
 StringMap g_smCustomMaps = null;
 StringMap g_smIgnoredInvalidMaps = null;
 Localizer g_hMissionManagerLocalizer = null;
@@ -33,9 +46,9 @@ enum MMDebugCategory
 }
 
 #include "mision_manager/gamemode.sp"
-#include "mision_manager/utils.sp"
 #include "mision_manager/data.sp"
 #include "mision_manager/parser.sp"
+#include "mision_manager/utils.sp"
 #include "mision_manager/commands.sp"
 
 public Plugin myinfo =
@@ -76,6 +89,11 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	CreateNative("L4D2MM_GetNumberOfInvalidMissions", Native_GetNumberOfInvalidMissions);
 	CreateNative("L4D2MM_GetInvalidMissionName", Native_GetInvalidMissionName);
 
+	CreateNative("L4D2MM_RequestCatalogRefresh", Native_RequestCatalogRefresh);
+	g_fwdPreParse = new GlobalForward("L4D2MM_OnMissionPreParse", ET_Hook, Param_String, Param_String, Param_Cell);
+	g_fwdParseError = new GlobalForward("L4D2MM_OnMissionParseError", ET_Hook, Param_String, Param_Cell, Param_Cell, Param_String, Param_Cell);
+	g_fwdModeValidate = new GlobalForward("L4D2MM_OnMissionModeValidate", ET_Hook, Param_String, Param_String, Param_Cell);
+	g_fwdMapValidate = new GlobalForward("L4D2MM_OnMapValidate", ET_Hook, Param_String, Param_String, Param_String, Param_Cell);
 	g_fwdOnL4D2MMUpdateList = CreateGlobalForward("OnL4D2MMUpdateList", ET_Ignore);
 	RegPluginLibrary(LIBRARY_L4D2MISSIONMANAGER);
 
@@ -88,11 +106,8 @@ public void OnPluginStart()
 	LoadTranslations(PHRASES_FILE);
 	g_cvDebug = CreateConVar("sm_mm_debug", "0", "Debug bitmask for l4d2_mission_manager. 0=None 1=Core 2=Parse 4=Data 8=Api 16=Command 32=Localization 63=all.", FCVAR_NOTIFY, true, 0.0, true, 63.0);
 	g_hMissionManagerLocalizer = new Localizer(LC_INSTALL_MODE_FULLCACHE);
-	MM_InitLists();
+	g_Catalog.Init();
 	MM_LoadCustomMapOverrides();
-	ParseMissions();
-
-	MM_FireEvent_OnL4D2MMUpdateList();
 
 	RegConsoleCmd("sm_mm_list", Command_List, "Usage: sm_mm_list [<coop|versus|scavenge|survival|invalid>]");
 	RegConsoleCmd("sm_mm_mission", Command_MissionInfo, "Usage: sm_mm_mission [<mission_code_or_localized_name>] [<coop|versus|scavenge|survival>]");
@@ -100,6 +115,51 @@ public void OnPluginStart()
 	RegConsoleCmd("sm_mm_help", Command_Help, "Display available mission manager commands.");
 
 	MM_Debug(MM_Debug_Core, "Lifecycle: OnPluginStart");
+}
+
+public void OnAllPluginsLoaded()
+{
+	MM_RebuildCatalog();
+}
+
+public void OnConfigsExecuted()
+{
+	// Changing mp_gamemode can precede the actual VPK remount. Check the
+	// engine after each map load, including a reload of the same map.
+	if (!g_Runtime.rebuilding && !g_Runtime.refreshPending && MM_AvailabilityChanged())
+		MM_RebuildCatalog();
+}
+
+public int Native_RequestCatalogRefresh(Handle plugin, int numParams)
+{
+	if (g_Runtime.rebuilding)
+		return false;
+
+	if (!g_Runtime.refreshPending)
+	{
+		g_Runtime.refreshPending = true;
+		RequestFrame(MM_OnRefreshFrame);
+	}
+	return true;
+}
+
+void MM_OnRefreshFrame()
+{
+	if (g_Runtime.refreshPending)
+		MM_RebuildCatalog();
+}
+
+void MM_RebuildCatalog()
+{
+	g_Runtime.refreshPending = false;
+	g_Runtime.rebuilding = true;
+	if (ParseMissions())
+		MM_FireEvent_OnL4D2MMUpdateList();
+	else if (g_Catalog.IsEmpty())
+		SetFailState("Could not build the mission catalog");
+	else
+		LogToFile(g_sLogPath, "Catalog refresh failed, keeping previous missions");
+	g_Runtime.rebuilding = false;
 }
 
 bool MM_IsDebugEnabled(MMDebugCategory category)
@@ -128,7 +188,11 @@ void MM_Debug(MMDebugCategory category, const char[] format, any ...)
 public void OnPluginEnd()
 {
 	MM_Debug(MM_Debug_Core, "Lifecycle: OnPluginEnd");
-	MM_FreeLists();
+	g_Catalog.Close();
+	delete g_fwdPreParse;
+	delete g_fwdParseError;
+	delete g_fwdModeValidate;
+	delete g_fwdMapValidate;
 	delete g_fwdOnL4D2MMUpdateList;
 	delete g_hMissionManagerLocalizer;
 	delete g_smIgnoredInvalidMaps;

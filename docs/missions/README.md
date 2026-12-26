@@ -1,13 +1,67 @@
 # Catálogo de campañas y control de mapas
 
-    El manager expone los índices, nombres y cantidades de campañas y mapas.
-    Resuelve el texto en tiempo de juego con `campaign_manager` y `Localizer`,
-    admite mapas custom y permite configurar exclusiones. Consulta su include
-    [`l4d2_mission_manager.inc`](../../addons/sourcemod/scripting/include/l4d2_mission_manager.inc).
-    Usa `sm_mm_debug` para depurar en `addons/sourcemod/logs/sm_mm.log`.
+El manager expone los índices, nombres y cantidades de campañas y mapas.
+Resuelve el texto en tiempo de juego con `campaign_manager` y `Localizer`,
+admite mapas custom y permite configurar exclusiones. Consulta su include
+[`l4d2_mission_manager.inc`](../../addons/sourcemod/scripting/include/l4d2_mission_manager.inc).
+Usa `sm_mm_debug` para depurar en `addons/sourcemod/logs/sm_mm.log`.
 
-    El controlador depende del manager. Calcula el destino efectivo, aplica
-    cambios por voto y anuncia las transiciones según el modo.
+El controlador depende del manager. Calcula el destino efectivo, aplica
+cambios por voto y anuncia las transiciones según el modo.
+
+## Correcciones opcionales del catálogo
+
+Instala `l4d2_mission_fixes.smx` junto con `l4d2_mission_manager.smx` de este paquete
+para aplicar correcciones al leer las campañas. Las reglas están en
+[`mission_fixes/`](../../addons/sourcemod/scripting/mission_fixes/). Se compilan
+con el satélite y no requieren un archivo de configuración adicional. El manager
+sigue funcionando si se omite el satélite. Los cambios solo afectan a la copia
+en memoria y al catálogo. El motor puede seguir avisando de errores al leer los VPK.
+
+| Campaña | Condición y resultado |
+|---|---|
+| Blight Path | Limpia la plantilla de Scavenge con tres claves sin valor. Omite Scavenge vacío y las secciones de Versus o Survival que solo contienen `none`. |
+| Dam It Remastered, Questionable Ethics y Zengcheng | Si el lector SMC llega al final con solo la raíz `mission` abierta, añade el cierre y reintenta una vez. |
+| Precinct 84 | En Versus y Survival propone `p84m1_apartment` para `p84m1_apartments`. En Versus también propone `p84m2_eltrain` para `p84m2_slums`. Solo sustituye un mapa desconocido si el motor valida el destino. |
+| Death Woods | Omite la campaña completa si falta alguno de los cinco capítulos declarados. No monta las partes ausentes. |
+| Plan B | El propio manager intenta leer el texto original antes de aplicar el saneamiento heredado. El lector SMC ignora las llaves comentadas incluso sin el satélite. |
+
+### Ciclo de lectura y API
+
+El manager crea el catálogo inicial en `OnAllPluginsLoaded`. Los consumidores
+deben resolver los índices al recibir `OnL4D2MMUpdateList()` y volver a resolverlos
+tras cada actualización. Los plugins que carguen después de la publicación
+pueden consultar el catálogo existente. Mission Controller recalcula el destino
+cuando el mapa ya está listo.
+
+Al terminar la carga de cada mapa, incluso si se recarga el mismo capítulo,
+`OnConfigsExecuted()` comprueba los archivos visibles en `missions/` y consulta
+`IsMapValid()` para los nombres que influyeron en la validación anterior. Incluye
+los mapas ausentes y los alias propuestos. Si cambia la disponibilidad, el
+manager reconstruye el catálogo y emite `OnL4D2MMUpdateList()` al publicarlo.
+La comprobación funciona también sin el satélite.
+
+Por ejemplo, al pasar de Versus a Coop, Death Woods puede recuperar sus cinco
+BSP aunque el archivo `deathwoods.txt` siga visible en ambos modos. Cambiar solo
+`mp_gamemode` puede ocurrir antes de que el motor monte los archivos. Si tras la
+carga sigue disponible el mismo conjunto, el manager conserva los índices sin
+volver a analizar los manifiestos. Para releer cambios de contenido con los mismos
+nombres y mapas disponibles, usa `L4D2MM_RequestCatalogRefresh()`.
+
+1. `L4D2MM_OnMissionPreParse` permite editar el texto antes del análisis.
+2. `L4D2MM_OnMissionParseError` permite un único reintento tras un error sintáctico.
+3. `L4D2MM_OnMissionModeValidate` recibe la lista temporal de mapas de un modo.
+4. `L4D2MM_OnMapValidate` recibe los mapas desconocidos tras comprobar las excepciones existentes.
+
+El [include del manager](../../addons/sourcemod/scripting/include/l4d2_mission_manager.inc)
+detalla los parámetros y los resultados de cada forward. Los modos inválidos
+se descartan por separado. Un error de sintaxis sin resolver descarta el archivo
+completo. Consulta `sm_mm_list invalid` para ver los archivos con errores.
+
+El satélite llama a `L4D2MM_RequestCatalogRefresh()` al cargar tarde, pausarse,
+reanudarse o descargarse. Las solicitudes del mismo frame se agrupan. El catálogo
+anterior permanece disponible hasta publicar el nuevo. Si no se puede abrir el
+directorio o la reconstrucción queda vacía, se conserva el catálogo anterior.
 
 ## Transiciones de campaña
 

@@ -1,4 +1,4 @@
-SMCError MM_ParseValveFsFile(SMCParser parser, const char[] path, int &line = 0, int &col = 0)
+SMCError MM_ParseValveFsFile(SMCParser parser, const char[] path, const char[] name, int &line, int &col)
 {
 	File file = OpenFile(path, "rt", true);
 	if (file == null)
@@ -20,7 +20,7 @@ SMCError MM_ParseValveFsFile(SMCParser parser, const char[] path, int &line = 0,
 		return SMCError_StreamError;
 	}
 
-	char fileContents[MM_MAX_MISSION_FILE_SIZE];
+	char fileContents[MM_MAX_MISSION_FILE_SIZE + 2];
 	int bytesRead = file.ReadString(fileContents, sizeof(fileContents), fileSize);
 	delete file;
 
@@ -29,10 +29,52 @@ SMCError MM_ParseValveFsFile(SMCParser parser, const char[] path, int &line = 0,
 		return SMCError_StreamError;
 	}
 
-	bytesRead = MM_SanitizeMissionContents(fileContents, bytesRead);
 	fileContents[bytesRead] = '\0';
-	MM_Debug(MM_Debug_Parse, "ParseValveFsFile path=%s size=%d bytesRead=%d", path, fileSize, bytesRead);
-	return parser.ParseString(fileContents, line, col);
+	if (g_fwdPreParse.FunctionCount > 0)
+		MM_EditDocument(name, fileContents, sizeof(fileContents), SMCError_Okay);
+
+	// Valid SMC must pass through untouched, including commented braces and
+	// inline sections. Only malformed legacy documents need sanitation.
+	SMCError err = MM_ParseDocument(parser, fileContents, line, col);
+	if (err == SMCError_Okay)
+		return err;
+
+	if (g_fwdParseError.FunctionCount > 0 && MM_EditDocument(name, fileContents, sizeof(fileContents), err))
+		return MM_ParseDocument(parser, fileContents, line, col);
+
+	if (err == SMCError_InvalidSection5)
+		return err;
+
+	int length = strlen(fileContents);
+	int cleaned = MM_SanitizeMissionContents(fileContents, length);
+	if (cleaned == length)
+		return err;
+
+	fileContents[cleaned] = '\0';
+	return MM_ParseDocument(parser, fileContents, line, col);
+}
+
+bool MM_EditDocument(const char[] name, char[] text, int capacity, SMCError error)
+{
+	char edited[MM_MAX_MISSION_FILE_SIZE + 2];
+	strcopy(edited, capacity, text);
+	Call_StartForward(error == SMCError_Okay ? g_fwdPreParse : g_fwdParseError);
+	Call_PushString(name);
+	if (error != SMCError_Okay)
+	{
+		Call_PushCell(error);
+		Call_PushCell(g_MissionParser_State == MPS_MISSION);
+	}
+	Call_PushStringEx(edited, capacity, SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
+	Call_PushCell(capacity);
+	Action result;
+	Call_Finish(result);
+	if (result != Plugin_Changed)
+		return false;
+
+	strcopy(text, capacity, edited);
+	MM_Debug(MM_Debug_Parse, "Edited mission file=%s error=%d", name, error);
+	return true;
 }
 
 bool MM_TryGetLocalizedPhrase(const char[] phrase, int client, char[] output, int length)
@@ -193,6 +235,9 @@ int MM_SanitizeMissionContents(char[] buffer, int length)
 				inQuotes = !inQuotes;
 				continue;
 			}
+
+			if (!inQuotes && ch == '/' && readPos + 1 < lineEnd && buffer[readPos + 1] == '/')
+				break;
 
 			if (!inQuotes && ch == '}')
 			{

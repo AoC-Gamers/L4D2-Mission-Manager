@@ -154,11 +154,68 @@ native int L4D2MM_GetNumberOfInvalidMissions();
 native int L4D2MM_GetInvalidMissionName(int missionIndex, char[] mapName, int length);
 
 /**
- * Called after the mission and localization lists have been built.
+ * Schedules a full catalog rebuild after this frame. Multiple requests coalesce.
+ * Use on late registration, pause, resume or removal of a parsing listener.
+ * The previous catalog remains readable until OnL4D2MMUpdateList.
+ *
+ * @return True if queued or pending, false during a rebuild or notification.
+ */
+native bool L4D2MM_RequestCatalogRefresh();
+
+/**
+ * Called before parsing a mission from ValveFS. Only the in-memory copy changes.
+ *
+ * @param file          File name within missions/, without the directory.
+ * @param contents      NUL-terminated mission text. Edit only for Plugin_Changed.
+ * @param maxLength     Buffer capacity in bytes including the terminator.
+ * @return Plugin_Changed to use the edit, Plugin_Continue to keep the original.
+ */
+forward Action L4D2MM_OnMissionPreParse(const char[] file, char[] contents, int maxLength);
+
+/**
+ * Called on a syntax error, before legacy sanitation. An edit permits one retry.
+ *
+ * @param file          File name within missions/.
+ * @param error         SMC error from parsing the text.
+ * @param rootOnly      True when only the mission section remains open.
+ * @param contents      NUL-terminated text that failed. Edit only for Plugin_Changed.
+ * @param maxLength     Buffer capacity in bytes including the terminator.
+ * @return Plugin_Changed to retry, Plugin_Continue for standard handling.
+ */
+forward Action L4D2MM_OnMissionParseError(const char[] file, SMCError error, bool rootOnly, char[] contents, int maxLength);
+
+/**
+ * Called after parsing a complete document, before validating a mode's maps.
+ *
+ * @param file          File name within missions/.
+ * @param mode          Basic game mode name.
+ * @param maps          Borrowed, read-only list of lower-case map strings.
+ *                      Do not retain, modify or close it.
+ * @return Plugin_Handled to omit the mode, Plugin_Stop to omit the entire
+ *         mission, or Plugin_Continue to validate normally.
+ */
+forward Action L4D2MM_OnMissionModeValidate(const char[] file, const char[] mode, ArrayList maps);
+
+/**
+ * Called for a missing map after applying the configured map exceptions.
+ *
+ * @param file          File name within missions/.
+ * @param mode          Basic game mode name.
+ * @param map           Lower-case map name. Edit only for Plugin_Changed.
+ * @param maxLength     Buffer capacity in bytes including the terminator.
+ * @return Plugin_Changed to propose a replacement subject to IsMapValid,
+ *         Plugin_Handled to omit the mode, Plugin_Stop to omit the entire
+ *         mission, or Plugin_Continue to report the invalid map.
+ */
+forward Action L4D2MM_OnMapValidate(const char[] file, const char[] mode, char[] map, int maxLength);
+
+/**
+ * Called after publishing the initial catalog and on each successful refresh.
+ * Re-resolve cached indexes and unique IDs here.
  *
  * Do not assume L4D2MM natives are available from your own OnPluginStart(), since
  * your plugin may load before L4D2MM. The safe point to consume L4D2MM natives is
- * OnAllPluginsLoaded() or later, or after this forward has fired.
+ * this forward for initial catalog readiness, especially during startup.
  */
 forward void OnL4D2MMUpdateList();
 
@@ -176,6 +233,7 @@ public SharedPlugin __pl_l4d2_mission_manager =
 #if !defined REQUIRE_PLUGIN
 public void __pl_l4d2_mission_manager_SetNTVOptional()
 {
+	MarkNativeAsOptional("L4D2MM_RequestCatalogRefresh");
 	MarkNativeAsOptional("L4D2MM_StringToGamemode");
 	MarkNativeAsOptional("L4D2MM_GamemodeToString");
 	MarkNativeAsOptional("L4D2MM_GetNumberOfMissions");
